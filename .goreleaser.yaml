@@ -1,0 +1,32 @@
+version: 2
+
+project_name: sparkle-node
+
+# npm gets the package from `task release`; goreleaser only cuts the GitHub release and assembles the
+# changelog.
+builds:
+  - skip: true
+
+# The package builds into dist, which goreleaser would empty.
+dist: .goreleaser
+
+changelog:
+  sort: asc
+  use: github
+  # The first release has no previous tag, so goreleaser falls back to the git changelog, whose
+  # default entry embeds the committer name and email. Render just the commit subject instead.
+  format: "{{ .Message }}"
+  filters:
+    exclude:
+      - "^docs:"
+      - "^test:"
+      - "^chore:"
+  groups:
+    - title: New Features
+      regexp: "^.*feat[:(].*$"
+      order: 0
+    - title: Bug Fixes
+      regexp: "^.*fix[:(].*$"
+      order: 1
+    - title: Others
+      order: 999

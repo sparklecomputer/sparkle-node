@@ -1,0 +1,68 @@
+version: "3"
+
+tasks:
+  default:
+    cmds:
+      - task --list
+    silent: true
+
+  setup:
+    desc: Install the dependencies
+    cmds:
+      - bun install --frozen-lockfile
+
+  build:
+    desc: Build the package into dist
+    cmds:
+      - bun run build
+
+  test:
+    desc: Type-check and run the test suite
+    cmds:
+      - bun run type-check
+      - bun run test
+
+  lint:
+    desc: Check the lint rules and formatting
+    cmds:
+      - bun run lint
+      - bun run format:check
+
+  fmt:
+    desc: Fix the formatting and what lint can fix
+    cmds:
+      - bun run check
+
+  spec:
+    desc: Fetch the API's current spec, or copy a local one (task spec -- path/to/v1.yaml), regenerate the types and test what the SDK is missing
+    cmds:
+      - "{{if .CLI_ARGS}}cp {{.CLI_ARGS}} openapi.yaml{{else}}curl --fail --silent --show-error --location --output openapi.yaml https://docs.sparkle.ai/openapi/v1.yaml{{end}}"
+      - bun run generate
+      - task: test
+
+  release:snapshot:
+    desc: Build the package and a local snapshot release without publishing
+    cmds:
+      - task: setup
+      - task: lint
+      - task: test
+      - task: build
+      - npm publish --access public --dry-run
+      - goreleaser release --snapshot --clean
+
+  release:
+    desc: Publish the tagged version to npm, then cut the GitHub release
+    preconditions:
+      - sh: test -z "$(git status --porcelain)"
+        msg: Commit your changes first
+      - sh: test "$(git describe --tags --exact-match)" = "v$(node -p 'require("./package.json").version')"
+        msg: The current commit needs a tag that matches the version in package.json, such as v0.1.0
+      - sh: npm whoami
+        msg: Run npm login first
+    cmds:
+      - task: setup
+      - task: lint
+      - task: test
+      - task: build
+      - npm publish --access public
+      - goreleaser release --clean

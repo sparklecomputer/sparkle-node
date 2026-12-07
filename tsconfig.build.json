@@ -1,0 +1,15 @@
+{
+  // Declarations for dist. No test or runtime-specific types: the library must compile against the
+  // web platform alone, which is what keeps it portable across Node, Bun, Deno, browsers and Workers.
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "noEmit": false,
+    "declaration": true,
+    "emitDeclarationOnly": true,
+    "module": "nodenext",
+    "moduleResolution": "nodenext",
+    "rootDir": "src"
+  },
+  "include": ["src/**/*.ts"],
+  "exclude": ["src/**/*.test.ts", "src/test"]
+}

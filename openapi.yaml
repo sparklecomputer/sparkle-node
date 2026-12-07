@@ -1,0 +1,5441 @@
+components:
+  schemas:
+    AudioCreateSessionRequest:
+      additionalProperties: false
+      properties:
+        encoding:
+          description: "How the binary frames encode audio: linear16 is raw 16-bit little-endian PCM, mono"
+          enum:
+            - linear16
+          type: string
+        language:
+          description: The language spoken, a language code such as en or pt-BR, or multi to detect it; en when left out
+          examples:
+            - en
+          type: string
+        sample_rate:
+          description: The audio's samples per second
+          enum:
+            - 16000
+            - 24000
+            - 44100
+            - 48000
+          format: int64
+          type: integer
+        source:
+          description: local for the capturing person's microphone, remote for everyone else
+          enum:
+            - local
+            - remote
+          type: string
+      required:
+        - source
+        - encoding
+        - sample_rate
+      type: object
+    AudioCreatedSession:
+      additionalProperties: false
+      properties:
+        expires_at:
+          description: When the token stops opening a socket; a socket opened before then runs on
+          format: date-time
+          type: string
+        token:
+          description: Opens one socket, once, until expires_at; it is already in url
+          type: string
+        url:
+          description: The socket to open, with the token in its query; give it to the browser as is
+          type: string
+      required:
+        - expires_at
+      type: object
+    AuthenticatedPrincipal:
+      additionalProperties: false
+      properties:
+        allowed_organization_ids:
+          description: Organizations the personal access token can reach
+          items:
+            type: string
+          type: array
+        email:
+          description: The personal access token's user email
+          type: string
+        organization_id:
+          description: The request's organization
+          examples:
+            - org_abc123
+          type: string
+        principal_id:
+          description: The API key, or the token's user
+          examples:
+            - apk_abc123
+          type: string
+        role:
+          description: The API key's role
+          enum:
+            - owner
+            - editor
+            - viewer
+          type: string
+        scopes:
+          description: The API key's scopes (resource:action); empty when the key acts with its whole role
+          items:
+            type: string
+          type: array
+        tenant_id:
+          description: The company
+          examples:
+            - ten_abc123
+          type: string
+        type:
+          description: Credential type
+          enum:
+            - api_key
+            - personal_access_token
+          type: string
+        user_id:
+          description: The personal access token's user
+          examples:
+            - usr_abc123
+          type: string
+      required:
+        - type
+        - principal_id
+        - tenant_id
+      type: object
+    Connection:
+      additionalProperties: false
+      properties:
+        created_at:
+          description: When it was created
+          format: date-time
+          type: string
+        environment:
+          description: "The environment of the conversations its calls create: live ones bill, test ones count against the test minutes"
+          enum:
+            - test
+            - live
+          type: string
+        has_credentials:
+          description: Whether the vendor credentials are set, or for a webhook connection whether requests must be signed; they are never returned
+          type: boolean
+        id:
+          description: Unique connection ID
+          examples:
+            - con_2jxsy8cc8v0348asy6t1
+          type: string
+        last_error_code:
+          description: Why the latest event was not taken; null once an event goes through
+          enum:
+            - plan_limit
+            - suspended
+            - invalid_signature
+            - failed
+            - unrecognized_format
+            - invalid_payload
+            - reconnect_required
+            - null
+          type:
+            - string
+            - "null"
+        last_event_at:
+          description: When a call's event last went through, to the minute; null before the first
+          format: date-time
+          type:
+            - string
+            - "null"
+        mode:
+          description: "Webhook connections only: whether each request is a whole transcript or a batch of a live call's turns; null for other vendors"
+          enum:
+            - transcript
+            - turns
+            - null
+          type:
+            - string
+            - "null"
+        moment_types:
+          description: The moment types its conversations detect; empty detects every type
+          items:
+            type: string
+          type: array
+        name:
+          description: A label for the connection
+          type: string
+        organization_id:
+          description: The organization
+          type: string
+        status:
+          description: active takes calls; disabled answers the vendor and drops them; disconnected is a Zoom connection whose grant was revoked
+          enum:
+            - active
+            - disabled
+            - disconnected
+          type: string
+        tenant_id:
+          description: The company
+          type: string
+        updated_at:
+          description: When it was last changed
+          format: date-time
+          type: string
+        vendor:
+          description: Where its calls come from
+          enum:
+            - recall
+            - deepgram
+            - webhook
+            - zoom
+          type: string
+      required:
+        - id
+        - tenant_id
+        - organization_id
+        - vendor
+        - name
+        - environment
+        - moment_types
+        - status
+        - mode
+        - has_credentials
+        - last_event_at
+        - last_error_code
+        - created_at
+        - updated_at
+      type: object
+    ConnectionCredentials:
+      additionalProperties: false
+      properties:
+        verification_secret:
+          description: "Recall.ai only: your workspace's verification secret (whsec_…), which signs the bot's real-time events and the dashboard's bot status webhooks"
+          maxLength: 200
+          type: string
+      type: object
+    ConnectionEvent:
+      additionalProperties: false
+      properties:
+        conversation_id:
+          description: The conversation the call feeds; null when none was created
+          type:
+            - string
+            - "null"
+        error_code:
+          description: Why it was not taken; null when it went through
+          enum:
+            - plan_limit
+            - suspended
+            - invalid_signature
+            - failed
+            - unrecognized_format
+            - invalid_payload
+            - reconnect_required
+            - null
+          type:
+            - string
+            - "null"
+        event_type:
+          description: The vendor's event or message type
+          type: string
+        external_ref:
+          description: "The vendor's ID of the call: Recall's bot, Deepgram's request"
+          type:
+            - string
+            - "null"
+        id:
+          description: Unique event ID
+          examples:
+            - iwe_2jxsy8cc8v0348asy6t1
+          type: string
+        received_at:
+          description: When it arrived
+          format: date-time
+          type: string
+      required:
+        - id
+        - event_type
+        - external_ref
+        - conversation_id
+        - error_code
+        - received_at
+      type: object
+    ConnectionEventList:
+      additionalProperties: false
+      properties:
+        items:
+          description: Up to the latest 50, newest first
+          items:
+            $ref: "#/components/schemas/ConnectionEvent"
+          type: array
+      required:
+        - items
+      type: object
+    ConnectionPayload:
+      additionalProperties: false
+      properties:
+        call_id:
+          description: The call ID the request named, by header or field, or the one Sparkle gave a whole transcript that named none; null when it was refused before a call was known
+          type:
+            - string
+            - "null"
+        connection_id:
+          description: The connection whose URL received it
+          type: string
+        content_type:
+          description: The request's Content-Type, empty when none was sent
+          type: string
+        conversation_id:
+          description: The conversation it fed; null when none took it
+          type:
+            - string
+            - "null"
+        ended:
+          description: Whether it ended its call
+          type: boolean
+        error_code:
+          description: Why it was not taken; null when it went through
+          enum:
+            - plan_limit
+            - suspended
+            - invalid_signature
+            - failed
+            - unrecognized_format
+            - invalid_payload
+            - reconnect_required
+            - null
+          type:
+            - string
+            - "null"
+        format:
+          description: The format the body was read as; null when it was in none Sparkle reads
+          enum:
+            - sparkle
+            - json
+            - vtt
+            - srt
+            - text
+            - null
+          type:
+            - string
+            - "null"
+        id:
+          description: Unique payload ID, the same as its event's
+          examples:
+            - iwe_2jxsy8cc8v0348asy6t1
+          type: string
+        preview:
+          description: The start of the body, up to 2 KB, as text
+          type: string
+        received_at:
+          description: When it arrived
+          format: date-time
+          type: string
+        size_bytes:
+          description: The body's size as it arrived
+          format: int64
+          type: integer
+        truncated:
+          description: Whether the preview is shorter than the body
+          type: boolean
+        turns:
+          description: How many turns were read from it
+          format: int64
+          type: integer
+      required:
+        - id
+        - connection_id
+        - content_type
+        - call_id
+        - size_bytes
+        - format
+        - turns
+        - ended
+        - conversation_id
+        - error_code
+        - preview
+        - truncated
+        - received_at
+      type: object
+    ConnectionPayloadList:
+      additionalProperties: false
+      properties:
+        items:
+          description: Up to the latest 50 of the last 24 hours, newest first
+          items:
+            $ref: "#/components/schemas/ConnectionPayload"
+          type: array
+      required:
+        - items
+      type: object
+    ConnectionTestResult:
+      additionalProperties: false
+      properties:
+        conversation_id:
+          description: The test call's conversation, a test one whatever the connection's environment; null when the call was refused
+          type:
+            - string
+            - "null"
+        error_code:
+          description: Why the test call was refused; null when it went through
+          enum:
+            - plan_limit
+            - suspended
+            - invalid_signature
+            - failed
+            - unrecognized_format
+            - invalid_payload
+            - reconnect_required
+            - null
+          type:
+            - string
+            - "null"
+      required:
+        - conversation_id
+        - error_code
+      type: object
+    Conversation:
+      additionalProperties: false
+      properties:
+        bot:
+          $ref: "#/components/schemas/ConversationBot"
+          description: The meeting bot Sparkle sent to its call, when one was sent
+        created_at:
+          description: When it was created
+          format: date-time
+          type: string
+        ended_at:
+          description: When it was ended
+          format: date-time
+          type: string
+        environment:
+          description: The environment of the API key that created it; test from the dashboard
+          enum:
+            - test
+            - live
+          type: string
+        id:
+          description: Unique conversation ID
+          examples:
+            - cnv_2jxsy8cc8v0348asy6t1
+          type: string
+        metadata:
+          additionalProperties: {}
+          description: Your own data, returned as sent
+          type: object
+        moment_types:
+          description: The moment types it detects, built-in kinds and custom moments' names; empty detects every built-in kind and every live custom moment
+          items:
+            type: string
+          type: array
+        moments_count:
+          description: Moments detected so far
+          format: int64
+          type: integer
+        organization_id:
+          description: The organization
+          type: string
+        origin:
+          description: "How it was created: api with an API key or personal access token, playground from the dashboard, import from a whole transcript, connection by a connection's call. Audio streamed into it shows in usage.transcription_seconds"
+          enum:
+            - api
+            - playground
+            - import
+            - connection
+          type: string
+        progress:
+          $ref: "#/components/schemas/ImportProgress"
+          description: How far an imported transcript has been read; absent on a live conversation
+        started_at:
+          description: "Time zero of the conversation's clock: turn times are seconds from it"
+          format: date-time
+          type: string
+        status:
+          description: live while it takes turns, processing while an imported transcript is read, ended once ended
+          enum:
+            - live
+            - processing
+            - ended
+          type: string
+        tenant_id:
+          description: The company
+          type: string
+        title:
+          description: A label for the conversation log
+          type: string
+        updated_at:
+          description: When it last changed
+          format: date-time
+          type: string
+        usage:
+          $ref: "#/components/schemas/ConversationUsage"
+          description: What it has used so far of the month's minutes and transcription. A test conversation's usage counts against the test allowances and is never billed
+        webhook:
+          $ref: "#/components/schemas/ConversationHook"
+          description: Its own webhook, when created with a webhook_url
+      required:
+        - id
+        - tenant_id
+        - organization_id
+        - environment
+        - origin
+        - status
+        - title
+        - metadata
+        - moment_types
+        - moments_count
+        - usage
+        - started_at
+        - created_at
+        - updated_at
+      type: object
+    ConversationAppendTurnsRequest:
+      additionalProperties: false
+      properties:
+        turns:
+          description: Up to 500 turns, in any order
+          items:
+            $ref: "#/components/schemas/ConversationTurnRequest"
+          maxItems: 500
+          type: array
+      required:
+        - turns
+      type: object
+    ConversationBot:
+      additionalProperties: false
+      properties:
+        state:
+          description: joining until it is in the call, waiting_room while someone has to admit it, in_call while it transcribes, done once it left after joining, failed when it left without ever joining
+          enum:
+            - joining
+            - waiting_room
+            - in_call
+            - done
+            - failed
+          type: string
+      required:
+        - state
+      type: object
+    ConversationCreatedEvent:
+      additionalProperties: false
+      properties:
+        created_at:
+          description: When the event happened, to the second
+          format: date-time
+          type: string
+        data:
+          $ref: "#/components/schemas/Conversation"
+          description: The conversation as created
+        id:
+          description: "The event, the same on every retry and replay: use it to drop repeats"
+          examples:
+            - evt_2jxsy8cc8v0348asy6t1
+          type: string
+        livemode:
+          description: "Whether the event belongs to the live environment: true when the conversation it is about is live, or the ping's subscription is"
+          type: boolean
+        object:
+          description: Always event
+          enum:
+            - event
+          type: string
+        type:
+          description: The event type, which the Sparkle-Event header repeats
+          enum:
+            - conversation.created
+          type: string
+      required:
+        - data
+        - id
+        - object
+        - type
+        - livemode
+        - created_at
+      type: object
+    ConversationCreatedWebhook:
+      additionalProperties: false
+      properties:
+        id:
+          description: The subscription; its deliveries list at GET /webhooks/{id}/deliveries
+          examples:
+            - whs_2jxsy8cc8v0348asy6t1
+          type: string
+        secret:
+          description: Signs each delivery as a subscription's secret does. Shown only here.
+          type: string
+        url:
+          description: Where the conversation's events are delivered
+          type: string
+      required:
+        - id
+        - url
+      type: object
+    ConversationDeletedEvent:
+      additionalProperties: false
+      properties:
+        created_at:
+          description: When the event happened, to the second
+          format: date-time
+          type: string
+        data:
+          $ref: "#/components/schemas/DeletedConversation"
+          description: The deleted conversation
+        id:
+          description: "The event, the same on every retry and replay: use it to drop repeats"
+          examples:
+            - evt_2jxsy8cc8v0348asy6t1
+          type: string
+        livemode:
+          description: "Whether the event belongs to the live environment: true when the conversation it is about is live, or the ping's subscription is"
+          type: boolean
+        object:
+          description: Always event
+          enum:
+            - event
+          type: string
+        type:
+          description: The event type, which the Sparkle-Event header repeats
+          enum:
+            - conversation.deleted
+          type: string
+      required:
+        - data
+        - id
+        - object
+        - type
+        - livemode
+        - created_at
+      type: object
+    ConversationDelivery:
+      additionalProperties: false
+      properties:
+        attempt_count:
+          description: Delivery attempts made
+          format: int64
+          type: integer
+        completed_at:
+          description: When it succeeded or failed for good
+          format: date-time
+          type: string
+        created_at:
+          description: When the delivery was created
+          format: date-time
+          type: string
+        duration_ms:
+          description: How long the last attempt took, in milliseconds
+          format: int64
+          type: integer
+        event_type:
+          description: The event type
+          enum:
+            - moment.detected
+            - conversation.created
+            - conversation.ended
+            - conversation.deleted
+            - webhook.ping
+          type: string
+        http_status:
+          description: HTTP status the endpoint answered the last attempt with, when there was one
+          format: int64
+          type: integer
+        id:
+          description: Unique delivery ID
+          examples:
+            - whd_abc123
+          type: string
+        next_retry_at:
+          description: When the next attempt runs, if any
+          format: date-time
+          type: string
+        payload:
+          additionalProperties: {}
+          description: The payload sent
+          type: object
+        replay_of:
+          description: The delivery this one replays, while that delivery is kept
+          examples:
+            - whd_abc123
+          type: string
+        response_body:
+          description: Body the endpoint answered with, or why the last attempt failed
+          type: string
+        status:
+          description: Delivery status
+          enum:
+            - pending
+            - success
+            - failed
+            - skipped
+          type: string
+        subscription_id:
+          description: The webhook subscription
+          type: string
+        url_host:
+          description: Host of the subscription's URL, with its port when it names one
+          examples:
+            - hooks.example.com
+          type: string
+      required:
+        - url_host
+        - id
+        - subscription_id
+        - event_type
+        - payload
+        - status
+        - attempt_count
+        - created_at
+      type: object
+    ConversationEnded:
+      additionalProperties: false
+      properties:
+        conversation:
+          $ref: "#/components/schemas/Conversation"
+          description: The ended conversation
+        reason:
+          description: "Why it ended: requested by POST /conversations/{id}/end, the dashboard, or the vendor ending a connection's call; idle when no turn arrived for an hour and no audio socket was open; completed when an imported transcript was read to its end; failed when an imported transcript could not be read to its end, as when its turns were no longer stored; plan_limit when Free or test usage reached 120% of a monthly allowance. Treat a value you don't know as requested"
+          enum:
+            - requested
+            - idle
+            - completed
+            - failed
+            - plan_limit
+          type: string
+        summary:
+          $ref: "#/components/schemas/ConversationSummary"
+          description: What the conversation produced
+      required:
+        - conversation
+        - summary
+        - reason
+      type: object
+    ConversationEndedEvent:
+      additionalProperties: false
+      properties:
+        created_at:
+          description: When the event happened, to the second
+          format: date-time
+          type: string
+        data:
+          $ref: "#/components/schemas/ConversationEnded"
+          description: The ended conversation and what it produced
+        id:
+          description: "The event, the same on every retry and replay: use it to drop repeats"
+          examples:
+            - evt_2jxsy8cc8v0348asy6t1
+          type: string
+        livemode:
+          description: "Whether the event belongs to the live environment: true when the conversation it is about is live, or the ping's subscription is"
+          type: boolean
+        object:
+          description: Always event
+          enum:
+            - event
+          type: string
+        type:
+          description: The event type, which the Sparkle-Event header repeats
+          enum:
+            - conversation.ended
+          type: string
+      required:
+        - data
+        - id
+        - object
+        - type
+        - livemode
+        - created_at
+      type: object
+    ConversationHook:
+      additionalProperties: false
+      properties:
+        id:
+          description: The subscription; its deliveries list at GET /webhooks/{id}/deliveries
+          examples:
+            - whs_2jxsy8cc8v0348asy6t1
+          type: string
+        url:
+          description: Where the conversation's events are delivered
+          type: string
+      required:
+        - id
+        - url
+      type: object
+    ConversationListItem:
+      additionalProperties: false
+      properties:
+        bot:
+          $ref: "#/components/schemas/ConversationBot"
+          description: The meeting bot Sparkle sent to its call, when one was sent
+        created_at:
+          description: When it was created
+          format: date-time
+          type: string
+        ended_at:
+          description: When it was ended
+          format: date-time
+          type: string
+        environment:
+          description: The environment of the API key that created it; test from the dashboard
+          enum:
+            - test
+            - live
+          type: string
+        id:
+          description: Unique conversation ID
+          examples:
+            - cnv_2jxsy8cc8v0348asy6t1
+          type: string
+        metadata:
+          additionalProperties: {}
+          description: Your own data, returned as sent
+          type: object
+        moment_types:
+          description: The moment types it detects, built-in kinds and custom moments' names; empty detects every built-in kind and every live custom moment
+          items:
+            type: string
+          type: array
+        moments_by_kind:
+          additionalProperties:
+            format: int64
+            type: integer
+          description: "Moments detected per kind, as moments_count counts them: a custom moment under its name; a kind with none is absent"
+          type: object
+        moments_count:
+          description: Moments detected so far
+          format: int64
+          type: integer
+        organization_id:
+          description: The organization
+          type: string
+        origin:
+          description: "How it was created: api with an API key or personal access token, playground from the dashboard, import from a whole transcript, connection by a connection's call. Audio streamed into it shows in usage.transcription_seconds"
+          enum:
+            - api
+            - playground
+            - import
+            - connection
+          type: string
+        progress:
+          $ref: "#/components/schemas/ImportProgress"
+          description: How far an imported transcript has been read; absent on a live conversation
+        started_at:
+          description: "Time zero of the conversation's clock: turn times are seconds from it"
+          format: date-time
+          type: string
+        status:
+          description: live while it takes turns, processing while an imported transcript is read, ended once ended
+          enum:
+            - live
+            - processing
+            - ended
+          type: string
+        tenant_id:
+          description: The company
+          type: string
+        title:
+          description: A label for the conversation log
+          type: string
+        updated_at:
+          description: When it last changed
+          format: date-time
+          type: string
+        usage:
+          $ref: "#/components/schemas/ConversationUsage"
+          description: What it has used so far of the month's minutes and transcription. A test conversation's usage counts against the test allowances and is never billed
+        webhook:
+          $ref: "#/components/schemas/ConversationHook"
+          description: Its own webhook, when created with a webhook_url
+      required:
+        - moments_by_kind
+        - id
+        - tenant_id
+        - organization_id
+        - environment
+        - origin
+        - status
+        - title
+        - metadata
+        - moment_types
+        - moments_count
+        - usage
+        - started_at
+        - created_at
+        - updated_at
+      type: object
+    ConversationReceiver:
+      additionalProperties: false
+      properties:
+        kind:
+          description: The vendor
+          enum:
+            - turns
+            - recall
+            - deepgram
+            - webhook
+            - zoom
+          type: string
+        path:
+          description: Path under the API's origin to give the vendor. It carries the receiver's token and is shown only here.
+          type: string
+      required:
+        - kind
+      type: object
+    ConversationSummary:
+      additionalProperties: false
+      properties:
+        duration_s:
+          description: Seconds from started_at to ended_at
+          format: double
+          type: number
+        moments_by_kind:
+          additionalProperties:
+            format: int64
+            type: integer
+          description: Moments detected per kind; a kind with none is absent
+          type: object
+        moments_count:
+          description: Moments detected, the flushed ones included
+          format: int64
+          type: integer
+        turns_count:
+          description: Final turns taken; partial turns never finalized are not counted
+          format: int64
+          type: integer
+      required:
+        - moments_count
+        - moments_by_kind
+        - duration_s
+        - turns_count
+      type: object
+    ConversationTurnRequest:
+      additionalProperties: false
+      properties:
+        channel:
+          description: mic for whoever runs the capture, remote for everyone else
+          enum:
+            - mic
+            - remote
+          type: string
+        end:
+          description: Seconds from the conversation's started_at when the turn ended; at most 2592000, 30 days
+          format: double
+          type: number
+        final:
+          description: Whether the turn is finished. Only final turns reach the gate; a partial turn waits until its final version replaces it.
+          type: boolean
+        id:
+          description: Your ID for the turn; sending it again replaces the turn
+          maxLength: 255
+          type: string
+        name:
+          description: The speaker's name, when known
+          maxLength: 255
+          type: string
+        speaker:
+          description: "A stable key for who is speaking: the same key is the same person"
+          maxLength: 255
+          type: string
+        start:
+          description: Seconds from the conversation's started_at when the turn began
+          format: double
+          type: number
+        text:
+          description: What was said
+          type: string
+      required:
+        - id
+        - final
+        - speaker
+        - channel
+        - start
+        - end
+        - text
+      type: object
+    ConversationUsage:
+      additionalProperties: false
+      properties:
+        metered_seconds:
+          description: "Seconds it counts toward the month's minutes: the longest of its final turns' span, the time their text takes to say, and the audio its longer stream sent, rounded up to the second"
+          examples:
+            - 126
+          format: int64
+          type: integer
+        transcription_seconds:
+          description: Seconds of audio Sparkle's audio API transcribed for it, each stream counted, to the fraction; 0 when its turns arrived as text
+          examples:
+            - 30.5
+          format: double
+          type: number
+      required:
+        - metered_seconds
+        - transcription_seconds
+      type: object
+    CreateConnectionRequest:
+      additionalProperties: false
+      properties:
+        credentials:
+          $ref: "#/components/schemas/ConnectionCredentials"
+          description: The vendor's credentials, kept in Vault and never returned
+        environment:
+          description: "The environment of the conversations its calls create: live ones bill, test ones count against the test minutes. With an API key it is the key's: naming the other one is refused"
+          enum:
+            - test
+            - live
+          type: string
+        mode:
+          description: "Webhook connections only, and required for them: transcript imports each request as a conversation of its own; turns appends each request to the live call its call ID names"
+          enum:
+            - transcript
+            - turns
+          type: string
+        moment_types:
+          description: The moment types its conversations detect; absent or empty detects every type
+          items:
+            type: string
+          type: array
+        name:
+          description: A label for the connection
+          maxLength: 100
+          type: string
+        signed:
+          description: "Webhook connections only: Sparkle generates a signing secret, shown once in the response, and refuses requests not signed with it"
+          type: boolean
+        vendor:
+          description: Where its calls come from
+          enum:
+            - recall
+            - deepgram
+            - webhook
+            - zoom
+          type: string
+      required:
+        - vendor
+        - name
+        - environment
+      type: object
+    CreateConversationRequest:
+      additionalProperties: false
+      properties:
+        metadata:
+          additionalProperties: {}
+          description: Your own data, returned as sent; up to 16 KB as JSON
+          type: object
+        moment_types:
+          description: The moment types to detect; absent or empty detects every type
+          items:
+            type: string
+          type: array
+        receivers:
+          description: Vendors that will post the transcript (recall, deepgram); each gets a receiver path in the response
+          items:
+            enum:
+              - turns
+              - recall
+              - deepgram
+              - webhook
+              - zoom
+            type: string
+          type: array
+        started_at:
+          description: Time zero of the conversation's clock, which turn times count from; now when absent
+          format: date-time
+          type: string
+        title:
+          description: A label for the conversation log
+          maxLength: 200
+          type: string
+        webhook_url:
+          description: An https URL on the public internet that receives this conversation's events, signed with a secret shown once in the response
+          maxLength: 2048
+          type: string
+      type: object
+    CreateCustomMomentRequest:
+      additionalProperties: false
+      properties:
+        color:
+          description: The color it is shown in; picked from the name when absent
+          enum:
+            - violet
+            - blue
+            - teal
+            - green
+            - yellow
+            - orange
+            - red
+            - pink
+            - gray
+          type: string
+        examples:
+          $ref: "#/components/schemas/CustomMomentExamplesInput"
+          description: Up to 10 lines each it should and should not fire on
+        label:
+          description: Its display name; the name in words when absent (pricing_objection is Pricing objection)
+          examples:
+            - Pricing objection
+          maxLength: 60
+          type: string
+        min_confidence:
+          description: The classifier's probability a turn needs to fire it, above 0 and up to 1; 0.5 when absent
+          format: double
+          type: number
+        name:
+          description: "The kind its moments will carry: snake_case, unique in the organization, and not a built-in kind. Fixed once created."
+          examples:
+            - pricing_objection
+          maxLength: 40
+          type: string
+        not_when:
+          description: When it does not fire, though it might look like it should
+          examples:
+            - Price is only mentioned, or asked about without resistance.
+          maxLength: 1000
+          type: string
+        timing:
+          description: act (the default) waits for the exchange to land, answer goes while a question still hangs, ideas lets one fire serve a brainstorm
+          enum:
+            - act
+            - answer
+            - ideas
+          type: string
+        when:
+          description: When it fires, in plain English
+          examples:
+            - The customer pushes back on price, asks for a discount, or compares us to a cheaper option.
+          maxLength: 1000
+          type: string
+      required:
+        - name
+        - when
+      type: object
+    CreateWebhookSubscriptionRequest:
+      additionalProperties: false
+      properties:
+        environment:
+          description: "Whose events the subscription receives: test conversations' or live conversations'. It cannot be changed later. With an API key it is the key's environment: leave it out, or name that one, as naming the other is refused. Required without an API key, as with a personal access token"
+          enum:
+            - test
+            - live
+          type: string
+        events:
+          description: Events the subscription receives, or ["*"] for every event, those added later included; * is never listed beside a name. webhook.ping is always sent and cannot be subscribed to
+          items:
+            enum:
+              - "*"
+              - moment.detected
+              - conversation.created
+              - conversation.ended
+              - conversation.deleted
+            type: string
+          type: array
+        metadata:
+          additionalProperties: {}
+          description: Free-form data kept with the subscription
+          type: object
+        url:
+          description: HTTP or HTTPS URL that receives the events
+          type: string
+      required:
+        - url
+      type: object
+    CreatedConnection:
+      additionalProperties: false
+      properties:
+        created_at:
+          description: When it was created
+          format: date-time
+          type: string
+        environment:
+          description: "The environment of the conversations its calls create: live ones bill, test ones count against the test minutes"
+          enum:
+            - test
+            - live
+          type: string
+        has_credentials:
+          description: Whether the vendor credentials are set, or for a webhook connection whether requests must be signed; they are never returned
+          type: boolean
+        id:
+          description: Unique connection ID
+          examples:
+            - con_2jxsy8cc8v0348asy6t1
+          type: string
+        last_error_code:
+          description: Why the latest event was not taken; null once an event goes through
+          enum:
+            - plan_limit
+            - suspended
+            - invalid_signature
+            - failed
+            - unrecognized_format
+            - invalid_payload
+            - reconnect_required
+            - null
+          type:
+            - string
+            - "null"
+        last_event_at:
+          description: When a call's event last went through, to the minute; null before the first
+          format: date-time
+          type:
+            - string
+            - "null"
+        mode:
+          description: "Webhook connections only: whether each request is a whole transcript or a batch of a live call's turns; null for other vendors"
+          enum:
+            - transcript
+            - turns
+            - null
+          type:
+            - string
+            - "null"
+        moment_types:
+          description: The moment types its conversations detect; empty detects every type
+          items:
+            type: string
+          type: array
+        name:
+          description: A label for the connection
+          type: string
+        organization_id:
+          description: The organization
+          type: string
+        receiver_url:
+          description: The URL to give the vendor. Its token is the connection's credential, shown only here.
+          type: string
+        signing_secret:
+          description: "A signed webhook connection's secret, shown only when it is created: sign each request's raw body with it in the Sparkle-Source-Signature header"
+          type: string
+        status:
+          description: active takes calls; disabled answers the vendor and drops them; disconnected is a Zoom connection whose grant was revoked
+          enum:
+            - active
+            - disabled
+            - disconnected
+          type: string
+        tenant_id:
+          description: The company
+          type: string
+        updated_at:
+          description: When it was last changed
+          format: date-time
+          type: string
+        vendor:
+          description: Where its calls come from
+          enum:
+            - recall
+            - deepgram
+            - webhook
+            - zoom
+          type: string
+      required:
+        - id
+        - tenant_id
+        - organization_id
+        - vendor
+        - name
+        - environment
+        - moment_types
+        - status
+        - mode
+        - has_credentials
+        - last_event_at
+        - last_error_code
+        - created_at
+        - updated_at
+      type: object
+    CreatedConversation:
+      additionalProperties: false
+      properties:
+        conversation:
+          anyOf:
+            - $ref: "#/components/schemas/Conversation"
+            - type: "null"
+        receivers:
+          description: One per vendor named in receivers
+          items:
+            $ref: "#/components/schemas/ConversationReceiver"
+          type: array
+        webhook:
+          $ref: "#/components/schemas/ConversationCreatedWebhook"
+          description: The conversation's own webhook, when created with a webhook_url
+      required:
+        - conversation
+        - receivers
+      type: object
+    CustomMoment:
+      additionalProperties: false
+      properties:
+        color:
+          description: "The color it is shown in, one of the dashboard's label colors. Presentation only: changing it makes no new version."
+          enum:
+            - violet
+            - blue
+            - teal
+            - green
+            - yellow
+            - orange
+            - red
+            - pink
+            - gray
+          type: string
+        created_at:
+          description: When it was created
+          format: date-time
+          type: string
+        examples:
+          $ref: "#/components/schemas/MomentExamples"
+          description: Lines it should and should not fire on
+        id:
+          description: Unique custom moment ID
+          examples:
+            - mdef_2jxsy8cc8v0348asy6t1
+          type: string
+        label:
+          description: "Its display name, up to 60 characters. Presentation only: changing it makes no new version."
+          examples:
+            - Pricing objection
+          type: string
+        live_version:
+          description: The version live conversations run while status is live; null until it first goes live. An edit leaves it running until the new version is promoted
+          format: int64
+          type:
+            - integer
+            - "null"
+        min_confidence:
+          description: The classifier's probability a turn needs to fire it, above 0 and up to 1
+          format: double
+          type: number
+        name:
+          description: "The kind its moments carry: snake_case and unique in the organization. Fixed once created."
+          examples:
+            - pricing_objection
+          type: string
+        not_when:
+          description: When it does not fire, though it might look like it should
+          type: string
+        shadow_version:
+          description: The version running in shadow beside live_version, its fires stored but never sent; null when none
+          format: int64
+          type:
+            - integer
+            - "null"
+        status:
+          description: draft until first made live; live runs live_version on every conversation that detects it; disabled stops it
+          enum:
+            - draft
+            - live
+            - disabled
+          type: string
+        timing:
+          description: act waits for the exchange to land, answer goes while a question still hangs, ideas lets one fire serve a brainstorm
+          enum:
+            - act
+            - answer
+            - ideas
+          type: string
+        updated_at:
+          description: When it last changed
+          format: date-time
+          type: string
+        version:
+          description: "The newest version, whose wording this is: 1, plus one for each edit to its wording, examples, timing or bar made once it has a live_version"
+          format: int64
+          type: integer
+        when:
+          description: When it fires, in plain English
+          type: string
+      required:
+        - id
+        - name
+        - label
+        - color
+        - when
+        - not_when
+        - examples
+        - timing
+        - min_confidence
+        - version
+        - status
+        - live_version
+        - shadow_version
+        - created_at
+        - updated_at
+      type: object
+    CustomMomentComparison:
+      additionalProperties: false
+      properties:
+        both:
+          description: Turns both versions fired on
+          items:
+            $ref: "#/components/schemas/CustomMomentFireRef"
+          type: array
+        live_version:
+          description: The live version
+          format: int64
+          type: integer
+        only_live:
+          description: Turns only the live version fired on
+          items:
+            $ref: "#/components/schemas/CustomMomentFireRef"
+          type: array
+        only_shadow:
+          description: Turns only the shadow version fired on
+          items:
+            $ref: "#/components/schemas/CustomMomentFireRef"
+          type: array
+        shadow_version:
+          description: The shadow version
+          format: int64
+          type: integer
+        since:
+          description: "Where the window starts: when the shadow started, or the since asked for if later"
+          format: date-time
+          type: string
+      required:
+        - live_version
+        - shadow_version
+        - since
+        - both
+        - only_live
+        - only_shadow
+      type: object
+    CustomMomentEvaluatedTurn:
+      additionalProperties: false
+      properties:
+        text:
+          description: What was said
+          type: string
+        turn:
+          description: Your id of the turn
+          examples:
+            - t_12
+          type: string
+      required:
+        - turn
+        - text
+      type: object
+    CustomMomentEvaluation:
+      additionalProperties: false
+      properties:
+        expected:
+          description: Turns labelled as ones it should fire on
+          format: int64
+          type:
+            - integer
+            - "null"
+        "false":
+          description: The false fires
+          items:
+            $ref: "#/components/schemas/CustomMomentEvaluatedTurn"
+          type:
+            - array
+            - "null"
+        false_fires:
+          description: Fires on turns not labelled
+          format: int64
+          type:
+            - integer
+            - "null"
+        fires:
+          description: Every fire, in the order they were let go
+          items:
+            $ref: "#/components/schemas/CustomMomentFire"
+          type: array
+        hits:
+          description: Labelled turns it fired on
+          format: int64
+          type:
+            - integer
+            - "null"
+        misses:
+          description: Labelled turns it did not fire on
+          items:
+            $ref: "#/components/schemas/CustomMomentEvaluatedTurn"
+          type:
+            - array
+            - "null"
+        near_misses:
+          description: Up to 3 turns it scored highest on without firing, highest first. Consecutive turns of one speaker are read merged and count once, scored whole under the last of them; a merged turn a fire read is never one
+          items:
+            $ref: "#/components/schemas/CustomMomentNearMiss"
+          type: array
+        precision:
+          description: Fires on labelled turns over all fires; null with no fire either
+          format: double
+          type:
+            - number
+            - "null"
+        stats:
+          $ref: "#/components/schemas/CustomMomentEvaluationStats"
+          description: What the evaluation read and how long it took
+        suggestion:
+          description: A change to the wording that would fix the most common mistake
+          type:
+            - string
+            - "null"
+        threshold:
+          description: "The score a turn needed to fire it: the evaluated version's min_confidence"
+          format: double
+          type: number
+      required:
+        - hits
+        - expected
+        - false_fires
+        - precision
+        - misses
+        - "false"
+        - fires
+        - threshold
+        - near_misses
+        - suggestion
+        - stats
+      type: object
+    CustomMomentEvaluationStats:
+      additionalProperties: false
+      properties:
+        fires:
+          description: Times it fired
+          format: int64
+          type: integer
+        ms:
+          description: How long the evaluation took, in milliseconds
+          format: int64
+          type: integer
+        turns:
+          description: Final turns read
+          format: int64
+          type: integer
+      required:
+        - turns
+        - fires
+        - ms
+      type: object
+    CustomMomentExamplesInput:
+      additionalProperties: false
+      properties:
+        fire:
+          description: Lines it should fire on
+          items:
+            type: string
+          maxItems: 10
+          type: array
+        skip:
+          description: Lines it should not fire on
+          items:
+            type: string
+          maxItems: 10
+          type: array
+      type: object
+    CustomMomentFire:
+      additionalProperties: false
+      properties:
+        at:
+          description: When that turn ended, in seconds on the transcript's clock
+          format: double
+          type: number
+        confidence:
+          description: The classifier's probability for it, 0 to 1
+          format: double
+          type: number
+        text:
+          description: "What it read: the turn, merged with the same speaker's turns just before it"
+          type: string
+        turn:
+          description: Your id of the turn that completed what it read; consecutive turns of one speaker are read merged
+          examples:
+            - t_88
+          type: string
+      required:
+        - turn
+        - at
+        - text
+        - confidence
+      type: object
+    CustomMomentFireItem:
+      additionalProperties: false
+      properties:
+        at:
+          description: When the turn ended, in seconds from the conversation's started_at
+          format: double
+          type: number
+        confidence:
+          description: The classifier's probability for it, 0 to 1
+          format: double
+          type: number
+        conversation_id:
+          description: The conversation
+          examples:
+            - cnv_2jxsy8cc8v0348asy6t1
+          type: string
+        conversation_title:
+          description: The conversation's title
+          type: string
+        created_at:
+          description: When it was recorded
+          format: date-time
+          type: string
+        moment_id:
+          description: The moment
+          examples:
+            - mom_2jxsy8cc8v0348asy6t1
+          type: string
+        shadow:
+          description: Whether a version running in shadow detected it, so it was stored and never sent
+          type: boolean
+        speaker:
+          $ref: "#/components/schemas/MomentSpeaker"
+          description: Who said it
+        text:
+          description: What it read, consecutive turns of one speaker merged
+          type: string
+        title:
+          description: A short line saying what happened, after who said it; null when no title was written in time
+          type:
+            - string
+            - "null"
+        turn_ids:
+          description: Your ids of the turns it read
+          items:
+            type: string
+          type: array
+        version:
+          description: The version that detected it
+          format: int64
+          type: integer
+      required:
+        - moment_id
+        - conversation_id
+        - conversation_title
+        - turn_ids
+        - text
+        - title
+        - speaker
+        - at
+        - confidence
+        - version
+        - shadow
+        - created_at
+      type: object
+    CustomMomentFireRef:
+      additionalProperties: false
+      properties:
+        at:
+          description: When the turn ended, in seconds from the conversation's started_at
+          format: double
+          type: number
+        conversation_id:
+          description: The conversation
+          examples:
+            - cnv_2jxsy8cc8v0348asy6t1
+          type: string
+        text:
+          description: What it read
+          type: string
+        turn_ids:
+          description: Your ids of the turns it read
+          items:
+            type: string
+          type: array
+      required:
+        - conversation_id
+        - turn_ids
+        - at
+        - text
+      type: object
+    CustomMomentNearMiss:
+      additionalProperties: false
+      properties:
+        reason:
+          description: below_threshold when the score fell short of threshold; settled_away when it was the pick and cleared threshold but the timing let it go unfired, as when a later turn of the same exchange fired instead or a cooldown held it. Absent when the score cleared threshold but another option was the pick
+          enum:
+            - below_threshold
+            - settled_away
+          type: string
+        score:
+          description: "The classifier's probability, 0 to 1, that the turn is this custom moment: the number held to threshold whenever it is the classifier's pick"
+          format: double
+          type: number
+        threshold:
+          description: The score it needed
+          format: double
+          type: number
+        turn_id:
+          description: Your id of the turn
+          examples:
+            - t_12
+          type: string
+      required:
+        - turn_id
+        - score
+        - threshold
+      type: object
+    CustomMomentTemplate:
+      additionalProperties: false
+      properties:
+        color:
+          description: The color the custom moment it creates starts with
+          enum:
+            - violet
+            - blue
+            - teal
+            - green
+            - yellow
+            - orange
+            - red
+            - pink
+            - gray
+          type: string
+        custom_moment_id:
+          description: The organization's custom moment of this name; null until it has one
+          type:
+            - string
+            - "null"
+        examples:
+          $ref: "#/components/schemas/MomentExamples"
+          description: Lines it should and should not fire on
+        label:
+          description: The display name the custom moment it creates starts with
+          examples:
+            - Pricing objection
+          type: string
+        min_confidence:
+          description: The classifier's probability a turn needs to fire it
+          format: double
+          type: number
+        name:
+          description: The template's key, and the name of the custom moment it creates
+          examples:
+            - pricing_objection
+          type: string
+        not_when:
+          description: When it does not fire
+          type: string
+        status:
+          description: That custom moment's status; null until it has one
+          enum:
+            - draft
+            - live
+            - disabled
+            - null
+          type:
+            - string
+            - "null"
+        timing:
+          description: Its timing profile
+          enum:
+            - act
+            - answer
+            - ideas
+          type: string
+        when:
+          description: When it fires
+          type: string
+      required:
+        - name
+        - label
+        - color
+        - when
+        - not_when
+        - examples
+        - timing
+        - min_confidence
+        - custom_moment_id
+        - status
+      type: object
+    CustomMomentVersion:
+      additionalProperties: false
+      properties:
+        created_at:
+          description: When it was written
+          format: date-time
+          type: string
+        examples:
+          $ref: "#/components/schemas/MomentExamples"
+          description: Lines it should and should not fire on
+        fires:
+          description: Moments it detected in the window, sent or in shadow
+          format: int64
+          type: integer
+        min_confidence:
+          description: The classifier's probability a turn needs to fire it
+          format: double
+          type: number
+        not_when:
+          description: When it does not fire
+          type: string
+        shadow_fires:
+          description: Of fires, those detected in shadow and never sent. fires less shadow_fires is what the fires list returns for the version and window without include_shadow
+          format: int64
+          type: integer
+        status:
+          description: draft until it runs, live, shadow, or archived once a promotion replaced it
+          enum:
+            - draft
+            - live
+            - shadow
+            - archived
+          type: string
+        timing:
+          description: Its timing profile
+          enum:
+            - act
+            - answer
+            - ideas
+          type: string
+        version:
+          description: The version
+          format: int64
+          type: integer
+        when:
+          description: When it fires
+          type: string
+      required:
+        - version
+        - status
+        - when
+        - not_when
+        - examples
+        - timing
+        - min_confidence
+        - fires
+        - shadow_fires
+        - created_at
+      type: object
+    CustomMomentVersions:
+      additionalProperties: false
+      properties:
+        comparison:
+          anyOf:
+            - $ref: "#/components/schemas/CustomMomentComparison"
+            - type: "null"
+          description: The shadow version against the live one since the shadow started; null with no shadow
+        versions:
+          description: Every version, newest first
+          items:
+            $ref: "#/components/schemas/CustomMomentVersion"
+          type: array
+      required:
+        - versions
+        - comparison
+      type: object
+    DeletedConversation:
+      additionalProperties: false
+      properties:
+        deleted:
+          description: Always true
+          type: boolean
+        id:
+          description: The deleted conversation
+          examples:
+            - cnv_2jxsy8cc8v0348asy6t1
+          type: string
+        object:
+          description: Always conversation
+          enum:
+            - conversation
+          type: string
+      required:
+        - id
+        - object
+        - deleted
+      type: object
+    ErrorResponse:
+      additionalProperties: false
+      properties:
+        code:
+          description: Machine-readable error code
+          type: string
+        detail:
+          description: Detailed description of this occurrence of the error
+          type: string
+        documentation_url:
+          description: The error's documentation page
+          type: string
+        errors:
+          description: Validation errors by field
+          items:
+            $ref: "#/components/schemas/FieldError"
+          type: array
+        instance:
+          description: Path of the request that caused the error
+          type: string
+        message_params:
+          additionalProperties: {}
+          type: object
+        request_id:
+          description: Request correlation ID
+          type: string
+        retry_after:
+          description: Seconds until a retry is allowed (only on 429 errors)
+          format: int64
+          type: integer
+        span_id:
+          type: string
+        status:
+          description: HTTP status code
+          format: int64
+          type: integer
+        suggestion:
+          description: Suggestion on how to resolve the error
+          type: string
+        timestamp:
+          description: When the error occurred
+          type: string
+        title:
+          description: Human-readable error title
+          type: string
+        trace_id:
+          description: Distributed tracing ID
+          type: string
+        type:
+          description: URI of the error type
+          type: string
+        user_message:
+          description: Friendly message to show the end user
+          type: string
+      required:
+        - type
+        - title
+        - status
+        - detail
+        - code
+        - request_id
+        - timestamp
+      type: object
+    EvaluateCustomMomentRequest:
+      additionalProperties: false
+      properties:
+        conversation_id:
+          description: A conversation whose stored final turns to read, up to 1,000. Send this or turns.
+          examples:
+            - cnv_2jxsy8cc8v0348asy6t1
+          type: string
+        expected:
+          description: Your ids of the turns it should fire on; every other turn should not. Absent leaves the label fields of the result null.
+          items:
+            type: string
+          type: array
+        turns:
+          description: Up to 1,000 turns under the turn contract; only final ones are read. Send these or conversation_id.
+          items:
+            $ref: "#/components/schemas/ConversationTurnRequest"
+          maxItems: 1000
+          type: array
+        version:
+          description: The version to evaluate; the current one when absent
+          format: int64
+          type: integer
+      type: object
+    EvaluateDraftCustomMomentRequest:
+      additionalProperties: false
+      properties:
+        conversation_id:
+          description: A conversation whose stored final turns to read, up to 1,000. Send this or turns.
+          examples:
+            - cnv_2jxsy8cc8v0348asy6t1
+          type: string
+        definition:
+          $ref: "#/components/schemas/CreateCustomMomentRequest"
+          description: The custom moment to evaluate, as it would be created
+        expected:
+          description: Your ids of the turns it should fire on; every other turn should not. Absent leaves the label fields of the result null.
+          items:
+            type: string
+          type: array
+        turns:
+          description: Up to 1,000 turns under the turn contract; only final ones are read. Send these or conversation_id.
+          items:
+            $ref: "#/components/schemas/ConversationTurnRequest"
+          maxItems: 1000
+          type: array
+      required:
+        - definition
+      type: object
+    FieldError:
+      additionalProperties: false
+      properties:
+        code:
+          description: Machine-readable error code
+          type: string
+        field:
+          description: Path of the field (dot notation, e.g. settings.timezone)
+          type: string
+        help:
+          type: string
+        message:
+          description: Error description
+          type: string
+        message_params:
+          additionalProperties: {}
+          type: object
+        resource:
+          type: string
+        suggestion:
+          description: Suggestion on how to fix it
+          type: string
+        value:
+          description: Invalid value that was sent
+      required:
+        - field
+        - message
+        - code
+      type: object
+    ImportConversationRequest:
+      additionalProperties: false
+      properties:
+        metadata:
+          additionalProperties: {}
+          description: Your own data, returned as sent; up to 16 KB as JSON
+          type: object
+        moment_types:
+          description: The moment types to detect; absent or empty detects every type
+          items:
+            type: string
+          type: array
+        title:
+          description: A label for the conversation log
+          maxLength: 200
+          type: string
+        turns:
+          description: The whole transcript, up to 5,000 turns in any order, times in seconds from its start. Only final turns are read.
+          items:
+            $ref: "#/components/schemas/ConversationTurnRequest"
+          maxItems: 5000
+          type: array
+        webhook_url:
+          description: An https URL on the public internet that receives this conversation's events, signed with a secret shown once in the response
+          maxLength: 2048
+          type: string
+      required:
+        - turns
+      type: object
+    ImportProgress:
+      additionalProperties: false
+      properties:
+        turns_done:
+          description: Turns read through the gate so far
+          format: int64
+          type: integer
+        turns_total:
+          description: Turns the transcript was imported with
+          format: int64
+          type: integer
+      required:
+        - turns_done
+        - turns_total
+      type: object
+    ImportedConversation:
+      additionalProperties: false
+      properties:
+        conversation:
+          anyOf:
+            - $ref: "#/components/schemas/Conversation"
+            - type: "null"
+        webhook:
+          $ref: "#/components/schemas/ConversationCreatedWebhook"
+          description: The conversation's own webhook, when imported with a webhook_url
+      required:
+        - conversation
+      type: object
+    MeetingbotSendBotRequest:
+      additionalProperties: false
+      properties:
+        meeting_url:
+          description: "The meeting's link: a Zoom, Google Meet or Microsoft Teams meeting, https"
+          maxLength: 2048
+          type: string
+        name:
+          description: The name the bot joins under, which everyone in the call sees; Sparkle Notetaker when absent
+          maxLength: 100
+          type: string
+      required:
+        - meeting_url
+      type: object
+    Moment:
+      additionalProperties: false
+      properties:
+        at:
+          description: When that turn ended, in seconds from the conversation's started_at, as a turn's start and end are
+          format: double
+          type: number
+        classifier:
+          description: The classifier that read the turn
+          type: string
+        confidence:
+          description: The classifier's probability for the moment, 0 to 1
+          format: double
+          type: number
+        conversation_id:
+          description: The conversation
+          examples:
+            - cnv_2jxsy8cc8v0348asy6t1
+          type: string
+        created_at:
+          description: When it was recorded
+          format: date-time
+          type: string
+        definition:
+          anyOf:
+            - $ref: "#/components/schemas/MomentDefinitionRef"
+            - type: "null"
+          description: The custom moment type it was detected as; null for a built-in kind
+        id:
+          description: Unique moment ID
+          examples:
+            - mom_2jxsy8cc8v0348asy6t1
+          type: string
+        kind:
+          description: "What happened: a built-in kind, or the name of the custom moment it was detected as"
+          type: string
+        object:
+          description: Always moment
+          enum:
+            - moment
+          type: string
+        settled_ms:
+          description: How long after the turn ended the moment was let go, in conversation time
+          format: int64
+          type: integer
+        speaker:
+          $ref: "#/components/schemas/MomentSpeaker"
+          description: Who said it
+        text:
+          description: The turn that set it off, consecutive turns of one speaker merged
+          type: string
+        title:
+          description: "A short line saying what happened, after who said it: Dana · Ship the SSO fix by Friday. Null when no title was written in time"
+          type:
+            - string
+            - "null"
+        turn_ids:
+          description: The ids your turns were sent with, of the turns the text was merged from
+          items:
+            type: string
+          type: array
+      required:
+        - id
+        - object
+        - conversation_id
+        - kind
+        - title
+        - text
+        - speaker
+        - at
+        - confidence
+        - turn_ids
+        - settled_ms
+        - classifier
+        - definition
+        - created_at
+      type: object
+    MomentDefinitionRef:
+      additionalProperties: false
+      properties:
+        color:
+          description: The custom moment's color when it detected the moment
+          enum:
+            - violet
+            - blue
+            - teal
+            - green
+            - yellow
+            - orange
+            - red
+            - pink
+            - gray
+          type: string
+        id:
+          description: The custom moment type
+          examples:
+            - mdef_2jxsy8cc8v0348asy6t1
+          type: string
+        label:
+          description: The custom moment's display name when it detected the moment
+          examples:
+            - Pricing objection
+          type: string
+        version:
+          description: The version of it that detected the moment
+          format: int64
+          type: integer
+      required:
+        - id
+        - version
+        - label
+        - color
+      type: object
+    MomentDetectedEvent:
+      additionalProperties: false
+      properties:
+        created_at:
+          description: When the event happened, to the second
+          format: date-time
+          type: string
+        data:
+          $ref: "#/components/schemas/Moment"
+          description: The moment
+        id:
+          description: "The event, the same on every retry and replay: use it to drop repeats"
+          examples:
+            - evt_2jxsy8cc8v0348asy6t1
+          type: string
+        livemode:
+          description: "Whether the event belongs to the live environment: true when the conversation it is about is live, or the ping's subscription is"
+          type: boolean
+        object:
+          description: Always event
+          enum:
+            - event
+          type: string
+        type:
+          description: The event type, which the Sparkle-Event header repeats
+          enum:
+            - moment.detected
+          type: string
+      required:
+        - data
+        - id
+        - object
+        - type
+        - livemode
+        - created_at
+      type: object
+    MomentExamples:
+      additionalProperties: false
+      properties:
+        fire:
+          description: Lines it should fire on
+          items:
+            type: string
+          type: array
+        skip:
+          description: Lines it should not fire on
+          items:
+            type: string
+          type: array
+      required:
+        - fire
+        - skip
+      type: object
+    MomentSpeaker:
+      additionalProperties: false
+      properties:
+        key:
+          description: The speaker key the turn was sent with
+          type: string
+        name:
+          description: The name the turn was sent with; null when none was
+          type:
+            - string
+            - "null"
+      required:
+        - key
+        - name
+      type: object
+    PageConnection:
+      additionalProperties: false
+      properties:
+        items:
+          items:
+            $ref: "#/components/schemas/Connection"
+          type: array
+        page_info:
+          $ref: "#/components/schemas/PageInfo"
+      required:
+        - items
+        - page_info
+      type: object
+    PageConversationDelivery:
+      additionalProperties: false
+      properties:
+        items:
+          items:
+            $ref: "#/components/schemas/ConversationDelivery"
+          type: array
+        page_info:
+          $ref: "#/components/schemas/PageInfo"
+      required:
+        - items
+        - page_info
+      type: object
+    PageConversationListItem:
+      additionalProperties: false
+      properties:
+        items:
+          items:
+            $ref: "#/components/schemas/ConversationListItem"
+          type: array
+        page_info:
+          $ref: "#/components/schemas/PageInfo"
+      required:
+        - items
+        - page_info
+      type: object
+    PageCustomMoment:
+      additionalProperties: false
+      properties:
+        items:
+          items:
+            $ref: "#/components/schemas/CustomMoment"
+          type: array
+        page_info:
+          $ref: "#/components/schemas/PageInfo"
+      required:
+        - items
+        - page_info
+      type: object
+    PageCustomMomentFireItem:
+      additionalProperties: false
+      properties:
+        items:
+          items:
+            $ref: "#/components/schemas/CustomMomentFireItem"
+          type: array
+        page_info:
+          $ref: "#/components/schemas/PageInfo"
+      required:
+        - items
+        - page_info
+      type: object
+    PageInfo:
+      additionalProperties: false
+      properties:
+        end_cursor:
+          description: Cursor for the next page. Pass it as the cursor parameter of the next request.
+          type:
+            - string
+            - "null"
+        has_next_page:
+          description: Whether there are more results after this page
+          type: boolean
+        has_previous_page:
+          description: Whether there are results before this page
+          type: boolean
+        start_cursor:
+          description: Cursor of the current page's first item
+          type:
+            - string
+            - "null"
+        total:
+          description: Total of items matching the filters; only on the first page
+          format: int64
+          type: integer
+      required:
+        - end_cursor
+        - start_cursor
+        - has_next_page
+        - has_previous_page
+      type: object
+    PageMoment:
+      additionalProperties: false
+      properties:
+        items:
+          items:
+            $ref: "#/components/schemas/Moment"
+          type: array
+        page_info:
+          $ref: "#/components/schemas/PageInfo"
+      required:
+        - items
+        - page_info
+      type: object
+    PageTurn:
+      additionalProperties: false
+      properties:
+        items:
+          items:
+            $ref: "#/components/schemas/Turn"
+          type: array
+        page_info:
+          $ref: "#/components/schemas/PageInfo"
+      required:
+        - items
+        - page_info
+      type: object
+    PageWebhookDelivery:
+      additionalProperties: false
+      properties:
+        items:
+          items:
+            $ref: "#/components/schemas/WebhookDelivery"
+          type: array
+        page_info:
+          $ref: "#/components/schemas/PageInfo"
+      required:
+        - items
+        - page_info
+      type: object
+    PageWebhookSubscription:
+      additionalProperties: false
+      properties:
+        items:
+          items:
+            $ref: "#/components/schemas/WebhookSubscription"
+          type: array
+        page_info:
+          $ref: "#/components/schemas/PageInfo"
+      required:
+        - items
+        - page_info
+      type: object
+    PlanBonus:
+      additionalProperties: false
+      properties:
+        ends_at:
+          description: When they stop
+          format: date-time
+          type: string
+        live_minutes:
+          description: Live minutes added each month
+          format: int64
+          type: integer
+        name:
+          description: The campaign's name
+          examples:
+            - Launch week
+          type: string
+        source:
+          description: What gave them
+          enum:
+            - campaign
+          type: string
+      required:
+        - source
+        - name
+        - live_minutes
+        - ends_at
+      type: object
+    PlanCapabilities:
+      additionalProperties: false
+      properties:
+        custom_data_terms:
+          description: Data processing terms negotiated for the company
+          type: boolean
+        metered_overage:
+          description: Live minutes past the included ones are metered instead of refused
+          type: boolean
+        private_deployment:
+          description: The model runs in the company's VPC or self-hosted
+          type: boolean
+        shadow_mode:
+          description: A custom moment's next version can run beside the live one before it is promoted
+          type: boolean
+        sla:
+          description: An uptime and latency commitment
+          type: boolean
+      required:
+        - shadow_mode
+        - metered_overage
+        - sla
+        - private_deployment
+        - custom_data_terms
+      type: object
+    PlanLimits:
+      additionalProperties: false
+      properties:
+        api_keys:
+          description: Active API keys per organization
+          format: int64
+          type: integer
+        assistant_answers:
+          description: Answers a month the dashboard's assistant gives the company before a new question is refused; never billed
+          format: int64
+          type: integer
+        audio_session_minutes:
+          description: Minutes one audio stream runs before it is closed; a new one can follow
+          format: int64
+          type: integer
+        audio_streams:
+          description: Audio streams open at once, test and live; a microphone and a tab are two
+          format: int64
+          type: integer
+        bot_minutes:
+          description: Live-key minutes a month meeting bots spend in calls, from joining to leaving, before a new live bot is refused; 0 sends no live bot, -1 bills them instead
+          format: int64
+          type: integer
+        bot_session_minutes:
+          description: Minutes one live meeting bot stays in its call, from joining, before it is removed
+          format: int64
+          type: integer
+        concurrent_conversations:
+          description: Live-key conversations running at once
+          format: int64
+          type: integer
+        concurrent_imports:
+          description: Imported transcripts being read at once, test and live
+          format: int64
+          type: integer
+        concurrent_test_conversations:
+          description: Test-key and dashboard conversations live at once, until each ends
+          format: int64
+          type: integer
+        custom_moments:
+          description: Custom moments per organization, drafts and disabled ones included; at most 25 run live at once on any plan
+          format: int64
+          type: integer
+        evaluation_turns:
+          description: Turns a month the company's custom moment evaluations read; an evaluation reading more turns than are left is refused. Never billed
+          format: int64
+          type: integer
+        import_turns:
+          description: Turns in one imported transcript
+          format: int64
+          type: integer
+        included_live_minutes:
+          description: Live-key minutes a month the plan includes; minutes past it are overage, billed on Pro and Scale
+          format: int64
+          type: integer
+        live_minutes:
+          description: Live-key minutes a month before new conversations are refused; -1 meters past the included minutes instead
+          format: int64
+          type: integer
+        meeting_bots:
+          description: Meeting bots in or joining calls at once, test and live
+          format: int64
+          type: integer
+        members:
+          description: People in the company, pending invitations included
+          format: int64
+          type: integer
+        organizations:
+          description: Organizations in the company
+          format: int64
+          type: integer
+        requests_per_minute:
+          description: API requests a minute per key
+          format: int64
+          type: integer
+        retention_days:
+          description: Days turns and moments are kept
+          format: int64
+          type: integer
+        sse_connections:
+          description: Event streams open at once; not enforced yet
+          format: int64
+          type: integer
+        test_bot_minutes:
+          description: Minutes a month test meeting bots spend in calls, from joining to leaving, before a new test bot is refused; a bot in a call is never removed for it
+          format: int64
+          type: integer
+        test_bot_session_minutes:
+          description: Minutes one test meeting bot stays in its call, from joining, before it is removed
+          format: int64
+          type: integer
+        test_minutes:
+          description: Test-key and dashboard minutes a month
+          format: int64
+          type: integer
+        test_transcription_minutes:
+          description: Test-key and dashboard audio minutes a month Deepgram transcribes, each stream counted, before new audio sessions are refused
+          format: int64
+          type: integer
+        transcription_minutes:
+          description: Live-key audio minutes a month Deepgram transcribes, each stream counted, before new audio sessions are refused; -1 bills them instead
+          format: int64
+          type: integer
+        webhook_endpoints:
+          description: Webhook endpoints per organization, a conversation's own webhook not counted
+          format: int64
+          type: integer
+      required:
+        - live_minutes
+        - included_live_minutes
+        - test_minutes
+        - concurrent_conversations
+        - custom_moments
+        - webhook_endpoints
+        - api_keys
+        - organizations
+        - members
+        - retention_days
+        - import_turns
+        - requests_per_minute
+        - sse_connections
+        - audio_session_minutes
+        - transcription_minutes
+        - test_transcription_minutes
+        - test_bot_minutes
+        - test_bot_session_minutes
+        - bot_minutes
+        - bot_session_minutes
+        - assistant_answers
+        - evaluation_turns
+        - concurrent_test_conversations
+        - concurrent_imports
+        - audio_streams
+        - meeting_bots
+      type: object
+    PlanOverview:
+      additionalProperties: false
+      properties:
+        bonuses:
+          description: The bonus minutes running, the soonest to end first; limits already include them
+          items:
+            $ref: "#/components/schemas/PlanBonus"
+          type: array
+        capabilities:
+          $ref: "#/components/schemas/PlanCapabilities"
+          description: What the plan includes
+        limits:
+          $ref: "#/components/schemas/PlanLimits"
+          description: The plan's limits with the company's overrides and bonus minutes applied; -1 is unlimited
+        plan:
+          $ref: "#/components/schemas/PlanRef"
+          description: The company's plan; free until staff assign another
+        upgrade_requested:
+          description: Whether an owner asked for Enterprise since this plan was assigned
+          type: boolean
+        usage:
+          $ref: "#/components/schemas/PlanUsage"
+          description: What the company, and this organization, use of the limits
+      required:
+        - plan
+        - limits
+        - capabilities
+        - usage
+        - upgrade_requested
+        - bonuses
+      type: object
+    PlanRef:
+      additionalProperties: false
+      properties:
+        id:
+          description: The plan
+          enum:
+            - free
+            - pro
+            - scale
+            - enterprise
+          type: string
+        name:
+          description: The plan's name
+          examples:
+            - Free
+          type: string
+        version:
+          description: The catalog entry's version
+          format: int64
+          type: integer
+      required:
+        - id
+        - name
+        - version
+      type: object
+    PlanUsage:
+      additionalProperties: false
+      properties:
+        api_keys:
+          description: The organization's active API keys
+          format: int64
+          type: integer
+        assistant_answers:
+          description: Answers the dashboard's assistant gave the company this month
+          format: int64
+          type: integer
+        bot_minutes:
+          description: Minutes live meeting bots spent in calls this month, from joining to leaving; billed on Pro and Scale
+          format: int64
+          type: integer
+        concurrent_conversations:
+          description: Live-key conversations running now
+          format: int64
+          type: integer
+        custom_moments:
+          description: The organization's custom moments
+          format: int64
+          type: integer
+        evaluation_turns:
+          description: Turns the company's custom moment evaluations read this month
+          format: int64
+          type: integer
+        live_minutes:
+          description: Live-key minutes this month
+          format: int64
+          type: integer
+        members:
+          description: The company's members and pending invitations
+          format: int64
+          type: integer
+        organizations:
+          description: The company's organizations
+          format: int64
+          type: integer
+        overage_minutes:
+          description: Live minutes past the included ones; billed on Pro and Scale, by agreement on Enterprise
+          format: int64
+          type: integer
+        period_end:
+          description: When the minutes start again from zero, in UTC
+          format: date-time
+          type: string
+        period_start:
+          description: The start of the month the minutes count, in UTC
+          format: date-time
+          type: string
+        test_bot_minutes:
+          description: Minutes test meeting bots spent in calls this month, from joining to leaving
+          format: int64
+          type: integer
+        test_minutes:
+          description: Test-key and dashboard minutes this month
+          format: int64
+          type: integer
+        test_transcription_minutes:
+          description: Test-key and dashboard audio minutes transcribed this month, each stream counted
+          format: int64
+          type: integer
+        transcription_minutes:
+          description: Live-key audio minutes transcribed this month, each stream counted; billed on Pro and Scale
+          format: int64
+          type: integer
+        webhook_endpoints:
+          description: The organization's webhook endpoints
+          format: int64
+          type: integer
+      required:
+        - period_start
+        - period_end
+        - live_minutes
+        - test_minutes
+        - overage_minutes
+        - transcription_minutes
+        - test_transcription_minutes
+        - test_bot_minutes
+        - bot_minutes
+        - assistant_answers
+        - evaluation_turns
+        - concurrent_conversations
+        - custom_moments
+        - webhook_endpoints
+        - api_keys
+        - organizations
+        - members
+      type: object
+    StreamResetEvent:
+      additionalProperties: false
+      properties:
+        type:
+          description: Always stream.reset
+          enum:
+            - stream.reset
+          type: string
+      required:
+        - type
+      type: object
+    TestWebhookResult:
+      additionalProperties: false
+      properties:
+        duration_ms:
+          description: How long the delivery took, in milliseconds
+          format: int64
+          type: integer
+        error:
+          description: Why the delivery failed before a response
+          type: string
+        http_status:
+          description: HTTP status the URL answered
+          format: int64
+          type: integer
+        response_body:
+          description: Start of the response body
+          type: string
+        success:
+          description: Whether the URL answered 2xx
+          type: boolean
+      required:
+        - success
+        - duration_ms
+      type: object
+    Turn:
+      additionalProperties: false
+      properties:
+        channel:
+          description: mic or remote
+          enum:
+            - mic
+            - remote
+          type: string
+        client_turn_id:
+          description: The ID the source sent it with
+          type: string
+        conversation_id:
+          description: The conversation
+          type: string
+        created_at:
+          description: When it was first stored
+          format: date-time
+          type: string
+        end_s:
+          description: Seconds from the source's started_at when it ended
+          format: double
+          type: number
+        final:
+          description: Whether it is finished; only final turns reach the gate
+          type: boolean
+        id:
+          description: Unique turn ID; moments name the turns they read by it
+          examples:
+            - trn_2jxsy8cc8v0348asy6t1
+          type: string
+        revision:
+          description: 1, plus one for each time it was replaced
+          format: int64
+          type: integer
+        source_id:
+          description: The source that sent it
+          type: string
+        source_kind:
+          description: What kind of source sent it
+          enum:
+            - turns
+            - recall
+            - deepgram
+            - webhook
+            - zoom
+          type: string
+        speaker_key:
+          description: The speaker key it was sent with
+          type: string
+        speaker_name:
+          description: The speaker's name, empty when not sent
+          type: string
+        start_s:
+          description: Seconds from the source's started_at when it began
+          format: double
+          type: number
+        text:
+          description: What was said
+          type: string
+        updated_at:
+          description: When it was last replaced
+          format: date-time
+          type: string
+      required:
+        - id
+        - conversation_id
+        - source_id
+        - source_kind
+        - client_turn_id
+        - speaker_key
+        - speaker_name
+        - channel
+        - start_s
+        - end_s
+        - text
+        - final
+        - revision
+        - created_at
+        - updated_at
+      type: object
+    UpdateConnectionRequest:
+      additionalProperties: false
+      properties:
+        credentials:
+          $ref: "#/components/schemas/ConnectionCredentials"
+          description: The vendor's credentials, replacing the stored ones; an empty object removes them, and for a webhook connection its signing secret, so its requests need no signature
+        mode:
+          description: "Webhook connections only: what each request carries from now on"
+          enum:
+            - transcript
+            - turns
+          type: string
+        moment_types:
+          description: The moment types the conversations it creates from now on detect; empty detects every type
+          items:
+            type: string
+          type: array
+        name:
+          description: A label for the connection
+          maxLength: 100
+          type: string
+        status:
+          description: active takes calls; disabled answers the vendor and drops them
+          enum:
+            - active
+            - disabled
+            - disconnected
+          type: string
+      type: object
+    UpdateCustomMomentRequest:
+      additionalProperties: false
+      properties:
+        color:
+          description: The color it is shown in. Makes no new version; moments already detected keep the color they carry
+          enum:
+            - violet
+            - blue
+            - teal
+            - green
+            - yellow
+            - orange
+            - red
+            - pink
+            - gray
+          type: string
+        examples:
+          $ref: "#/components/schemas/CustomMomentExamplesInput"
+          description: Replaces both example lists
+        label:
+          description: Its display name, 1 to 60 characters. Makes no new version; moments already detected keep the label they carry
+          maxLength: 60
+          type: string
+        min_confidence:
+          description: The classifier's probability a turn needs to fire it
+          format: double
+          type: number
+        not_when:
+          description: When it does not fire
+          maxLength: 1000
+          type: string
+        status:
+          description: live to run it on conversations, disabled to stop it; a custom moment never goes back to draft
+          enum:
+            - draft
+            - live
+            - disabled
+          type: string
+        timing:
+          description: Its timing profile
+          enum:
+            - act
+            - answer
+            - ideas
+          type: string
+        when:
+          description: When it fires
+          maxLength: 1000
+          type: string
+      type: object
+    UpdateWebhookSubscriptionRequest:
+      additionalProperties: false
+      properties:
+        events:
+          description: Events the subscription receives, or ["*"] for every event, those added later included; * is never listed beside a name
+          items:
+            enum:
+              - "*"
+              - moment.detected
+              - conversation.created
+              - conversation.ended
+              - conversation.deleted
+            type: string
+          type: array
+        is_active:
+          description: Turns deliveries on or off. true on a paused subscription re-enables it; its skipped deliveries stay skipped until replayed
+          type: boolean
+        metadata:
+          additionalProperties: {}
+          description: Free-form data kept with the subscription
+          type: object
+        url:
+          description: New URL; changing it sends a webhook.ping
+          type: string
+      type: object
+    WebhookCreated:
+      additionalProperties: false
+      properties:
+        secret:
+          description: Secret that signs the deliveries (HMAC-SHA256). Shown only here.
+          type: string
+        webhook:
+          $ref: "#/components/schemas/WebhookSubscription"
+      required:
+        - webhook
+      type: object
+    WebhookDelivery:
+      additionalProperties: false
+      properties:
+        attempt_count:
+          description: Delivery attempts made
+          format: int64
+          type: integer
+        completed_at:
+          description: When it succeeded or failed for good
+          format: date-time
+          type: string
+        created_at:
+          description: When the delivery was created
+          format: date-time
+          type: string
+        duration_ms:
+          description: How long the last attempt took, in milliseconds
+          format: int64
+          type: integer
+        event_type:
+          description: The event type
+          enum:
+            - moment.detected
+            - conversation.created
+            - conversation.ended
+            - conversation.deleted
+            - webhook.ping
+          type: string
+        http_status:
+          description: HTTP status the endpoint answered the last attempt with, when there was one
+          format: int64
+          type: integer
+        id:
+          description: Unique delivery ID
+          examples:
+            - whd_abc123
+          type: string
+        next_retry_at:
+          description: When the next attempt runs, if any
+          format: date-time
+          type: string
+        payload:
+          additionalProperties: {}
+          description: The payload sent
+          type: object
+        replay_of:
+          description: The delivery this one replays, while that delivery is kept
+          examples:
+            - whd_abc123
+          type: string
+        response_body:
+          description: Body the endpoint answered with, or why the last attempt failed
+          type: string
+        status:
+          description: Delivery status
+          enum:
+            - pending
+            - success
+            - failed
+            - skipped
+          type: string
+        subscription_id:
+          description: The webhook subscription
+          type: string
+      required:
+        - id
+        - subscription_id
+        - event_type
+        - payload
+        - status
+        - attempt_count
+        - created_at
+      type: object
+    WebhookPingData:
+      additionalProperties: false
+      type: object
+    WebhookPingEvent:
+      additionalProperties: false
+      properties:
+        created_at:
+          description: When the event happened, to the second
+          format: date-time
+          type: string
+        data:
+          $ref: "#/components/schemas/WebhookPingData"
+          description: Always empty
+        id:
+          description: "The event, the same on every retry and replay: use it to drop repeats"
+          examples:
+            - evt_2jxsy8cc8v0348asy6t1
+          type: string
+        livemode:
+          description: "Whether the event belongs to the live environment: true when the conversation it is about is live, or the ping's subscription is"
+          type: boolean
+        object:
+          description: Always event
+          enum:
+            - event
+          type: string
+        type:
+          description: The event type, which the Sparkle-Event header repeats
+          enum:
+            - webhook.ping
+          type: string
+      required:
+        - data
+        - id
+        - object
+        - type
+        - livemode
+        - created_at
+      type: object
+    WebhookReplaySkippedResult:
+      additionalProperties: false
+      properties:
+        has_more:
+          description: "Whether skipped deliveries are left to replay: call again for the next ones"
+          type: boolean
+        replayed:
+          description: Skipped deliveries replayed, each as a new delivery whose replay_of names it
+          format: int64
+          type: integer
+      required:
+        - replayed
+        - has_more
+      type: object
+    WebhookRotateSecretRequest:
+      additionalProperties: false
+      properties:
+        expires_in:
+          description: "Seconds the replaced secret keeps signing each delivery beside the new one, so a receiver can switch secrets without rejecting a delivery: 0 retires it at once; 86400 (a day) when absent; at most 604800 (7 days)"
+          format: int64
+          maximum: 604800
+          minimum: 0
+          type: integer
+      type: object
+    WebhookSecret:
+      additionalProperties: false
+      properties:
+        secret:
+          description: New secret that signs the deliveries. Shown only here.
+          type: string
+      type: object
+    WebhookSubscription:
+      additionalProperties: false
+      properties:
+        conversation_id:
+          description: The conversation whose own webhook this is, receiving its events only; absent on the organization's subscriptions
+          type: string
+        created_at:
+          description: When it was created
+          format: date-time
+          type: string
+        created_by:
+          description: Who created it
+          type: string
+        environment:
+          description: "Whose events it receives: test conversations' or live conversations'. Set at creation, never changed"
+          enum:
+            - test
+            - live
+          type: string
+        events:
+          description: Subscribed events; ["*"] is every event, those added later included
+          items:
+            enum:
+              - "*"
+              - moment.detected
+              - conversation.created
+              - conversation.ended
+              - conversation.deleted
+            type: string
+          type: array
+        failing_since:
+          description: When its deliveries started failing with none succeeding since; absent while the endpoint succeeds
+          format: date-time
+          type: string
+        id:
+          description: Unique subscription ID
+          examples:
+            - whs_abc123
+          type: string
+        is_active:
+          description: "Whether the subscription is active: false when switched off, or paused by Sparkle"
+          type: boolean
+        metadata:
+          additionalProperties: {}
+          description: Additional metadata
+          type: object
+        organization_id:
+          description: The organization
+          type: string
+        paused_at:
+          description: When Sparkle paused it, after three days without a successful delivery while deliveries kept failing. Its events are recorded as skipped deliveries until it is active again; absent unless paused
+          format: date-time
+          type: string
+        tenant_id:
+          description: The company
+          type: string
+        updated_at:
+          description: When it was last updated
+          format: date-time
+          type: string
+        url:
+          description: Where events are delivered
+          type: string
+      required:
+        - id
+        - tenant_id
+        - organization_id
+        - environment
+        - url
+        - events
+        - is_active
+        - created_by
+        - created_at
+        - updated_at
+      type: object
+  securitySchemes:
+    apiKey:
+      description: API key (prefix `spk_test_` or `spk_live_`), which sees and acts on its own environment only, or personal access token (prefix `pat_`), which sees both
+      in: header
+      name: X-API-Key
+      type: apiKey
+info:
+  contact:
+    name: Sparkle Support
+    url: https://www.sparkle.ai/contact
+  description: Sparkle's public API, for integrating your systems with your organization's webhooks and the events Sparkle sends.
+  title: Sparkle Public API
+  version: 1.0.0
+openapi: 3.1.0
+paths:
+  /connections:
+    get:
+      description: Lists the organization's connections, newest first, with cursor pagination.
+      operationId: listConnections
+      parameters:
+        - description: Opaque pagination cursor, from the previous response's page_info.end_cursor.
+          explode: false
+          in: query
+          name: cursor
+          schema:
+            description: Opaque pagination cursor, from the previous response's page_info.end_cursor.
+            type: string
+        - description: Items per page, up to 100; more is 100. Absent, or less than 1, is 10.
+          explode: false
+          in: query
+          name: limit
+          schema:
+            description: Items per page, up to 100; more is 100. Absent, or less than 1, is 10.
+            format: int64
+            type: integer
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PageConnection"
+          description: OK
+          headers:
+            Link:
+              schema:
+                description: Pagination links (RFC 8288)
+                type: string
+        default:
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Error
+      summary: List connections
+      tags:
+        - Connections
+    post:
+      description: Sets up a connection to a transcript vendor and returns its receiver URL, shown only in this response. Every call the vendor sends to the URL becomes a conversation of its own, in the connection's environment, and the vendor's end of the call ends it.
+      operationId: createConnection
+      parameters:
+        - description: Idempotency key that prevents processing a request twice. Use a unique UUID v4 per request.
+          in: header
+          name: Idempotency-Key
+          required: true
+          schema:
+            description: Idempotency key that prevents processing a request twice. Use a unique UUID v4 per request.
+            maxLength: 255
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateConnectionRequest"
+        required: true
+      responses:
+        "201":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CreatedConnection"
+          description: Created
+          headers:
+            Location:
+              schema:
+                description: Path of the created connection
+                type: string
+        default:
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Error
+      summary: Create a connection
+      tags:
+        - Connections
+  /connections/{id}:
+    delete:
+      description: Deletes the connection, its event log and its credentials. Its URL stops at once; the conversations its calls created stay.
+      operationId: deleteConnection
+      parameters:
+        - description: Connection ID
+          in: path
+          name: id
+          required: true
+          schema:
+            description: Connection ID
+            examples:
+              - con_2jxsy8cc8v0348asy6t1
+            type: string
+      responses:
+        "204":
+          description: No Content
+        default:
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Error
+      summary: Delete a connection
+      tags:
+        - Connections
+    get:
+      description: Returns one connection, with when its last event went through and its last error.
+      operationId: getConnection
+      parameters:
+        - description: Connection ID
+          in: path
+          name: id
+          required: true
+          schema:
+            description: Connection ID
+            examples:
+              - con_2jxsy8cc8v0348asy6t1
+            type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Connection"
+          description: OK
+        default:
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Error
+      summary: Get a connection
+      tags:
+        - Connections
+    patch:
+      description: Send only the fields to change. New credentials replace the stored ones, and an empty `credentials` object removes them. Moment types apply to the calls that start from then on.
+      operationId: updateConnection
+      parameters:
+        - description: Idempotency key that prevents processing a request twice. Use a unique UUID v4 per request.
+          in: header
+          name: Idempotency-Key
+          required: true
+          schema:
+            description: Idempotency key that prevents processing a request twice. Use a unique UUID v4 per request.
+            maxLength: 255
+            type: string
+        - description: Connection ID
+          in: path
+          name: id
+          required: true
+          schema:
+            description: Connection ID
+            examples:
+              - con_2jxsy8cc8v0348asy6t1
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateConnectionRequest"
+        required: true
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Connection"
+          description: OK
+        default:
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Error
+      summary: Update a connection
+      tags:
+        - Connections
+  /connections/{id}/events:
+    get:
+      description: "Lists the latest 50 requests to the connection's URL that carried a call's turns or its end, newest first: each one's type, the vendor's call ID, its conversation and why it was refused. Never the transcript. Kept as long as Sparkle's inbound webhook log."
+      operationId: listConnectionEvents
+      parameters:
+        - description: Connection ID
+          in: path
+          name: id
+          required: true
+          schema:
+            description: Connection ID
+            examples:
+              - con_2jxsy8cc8v0348asy6t1
+            type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ConnectionEventList"
+          description: OK
+        default:
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Error
+      summary: List a connection's events
+      tags:
+        - Connections
+  /connections/{id}/payloads:
+    get:
+      description: "Lists what a webhook connection kept of the requests to its URL in the last 24 hours, up to the latest 50, newest first: each one's format, call ID, turns, conversation and why it was refused, with the first 2 KB of its body. A request whose signature failed is never kept."
+      operationId: listConnectionPayloads
+      parameters:
+        - description: Connection ID
+          in: path
+          name: id
+          required: true
+          schema:
+            description: Connection ID
+            examples:
+              - con_2jxsy8cc8v0348asy6t1
+            type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ConnectionPayloadList"
+          description: OK
+        default:
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Error
+      summary: List a webhook connection's payloads
+      tags:
+        - Connections
+  /connections/{id}/payloads/{payload_id}/rerun:
+    post:
+      description: Runs a kept payload through the connection again, as if it had just arrived, and returns what came of it. A whole transcript whose call already has a conversation imports nothing again.
+      operationId: rerunConnectionPayload
+      parameters:
+        - description: Idempotency key that prevents processing a request twice. Use a unique UUID v4 per request.
+          in: header
+          name: Idempotency-Key
+          required: true
+          schema:
+            description: Idempotency key that prevents processing a request twice. Use a unique UUID v4 per request.
+            maxLength: 255
+            type: string
+        - description: Connection ID
+          in: path
+          name: id
+          required: true
+          schema:
+            description: Connection ID
+            examples:
+              - con_2jxsy8cc8v0348asy6t1
+            type: string
+        - description: Payload ID
+          in: path
+          name: payload_id
+          required: true
+          schema:
+            description: Payload ID
+            examples:
+              - iwe_2jxsy8cc8v0348asy6t1
+            type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ConnectionTestResult"
+          description: OK
+        default:
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Error
+      summary: Re-run a webhook connection's payload
+      tags:
+        - Connections
+  /connections/{id}/rotate-url:
+    post:
+      description: "Gives the connection a new receiver URL, shown only in this response. The old URL stops at once: update it in the vendor's settings before calls resume."
+      operationId: rotateConnectionURL
+      parameters:
+        - description: Idempotency key that prevents processing a request twice. Use a unique UUID v4 per request.
+          in: header
+          name: Idempotency-Key
+          required: true
+          schema:
+            description: Idempotency key that prevents processing a request twice. Use a unique UUID v4 per request.
+            maxLength: 255
+            type: string
+        - description: Connection ID
+          in: path
+          name: id
+          required: true
+          schema:
+            description: Connection ID
+            examples:
+              - con_2jxsy8cc8v0348asy6t1
+            type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CreatedConnection"
+          description: OK
+        default:
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Error
+      summary: Rotate the receiver URL
+      tags:
+        - Connections
+  /connections/{id}/test:
+    post:
+      description: "Sends a sample call of the connection's vendor through its receiver path, signed as the vendor signs it: one turn asking for work, then the call's end. The call becomes a test conversation, whatever the connection's environment, so its moments arrive as any call's do."
+      operationId: testConnection
+      parameters:
+        - description: Idempotency key that prevents processing a request twice. Use a unique UUID v4 per request.
+          in: header
+          name: Idempotency-Key
+          required: true
+          schema:
+            description: Idempotency key that prevents processing a request twice. Use a unique UUID v4 per request.
+            maxLength: 255
+            type: string
+        - description: Connection ID
+          in: path
+          name: id
+          required: true
+          schema:
+            description: Connection ID
+            examples:
+              - con_2jxsy8cc8v0348asy6t1
+            type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ConnectionTestResult"
+          description: OK
+        default:
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Error
+      summary: Send a test call
+      tags:
+        - Connections
+  /conversations:
+    get:
+      description: Lists the organization's conversations, newest first, with cursor pagination.
+      operationId: listConversations
+      parameters:
+        - description: Opaque pagination cursor, from the previous response's page_info.end_cursor.
+          explode: false
+          in: query
+          name: cursor
+          schema:
+            description: Opaque pagination cursor, from the previous response's page_info.end_cursor.
+            type: string
+        - description: Items per page, up to 100; more is 100. Absent, or less than 1, is 10.
+          explode: false
+          in: query
+          name: limit
+          schema:
+            description: Items per page, up to 100; more is 100. Absent, or less than 1, is 10.
+            format: int64
+            type: integer
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PageConversationListItem"
+          description: OK
+          headers:
+            Link:
+              schema:
+                description: Pagination links (RFC 8288)
+                type: string
+        default:
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Error
+      summary: List conversations
+      tags:
+        - Conversations
+    post:
+      description: Starts a conversation that takes turns at once, in the environment of the API key. Each vendor named in receivers gets a receiver path, shown only in this response.
+      operationId: createConversation
+      parameters:
+        - description: Idempotency key that prevents processing a request twice. Use a unique UUID v4 per request.
+          in: header
+          name: Idempotency-Key
+          required: true
+          schema:
+            description: Idempotency key that prevents processing a request twice. Use a unique UUID v4 per request.
+            maxLength: 255
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateConversationRequest"
+        required: true
+      responses:
+        "201":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CreatedConversation"
+          description: Created
+          headers:
+            Location:
+              schema:
+                description: Path of the created conversation
+                type: string
+        default:
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Error
+      summary: Create a conversation
+      tags:
+        - Conversations
+  /conversations/import:
+    post:
+      description: Creates a conversation, in the environment of the API key, from a whole transcript and runs it through the same gate as a live one, on the transcript's own clock, settle windows and all. It answers at once with the conversation processing; its moments arrive on the stream and the webhooks as they are let go, progress counts the turns read, and the conversation ends by itself, conversation.ended last.
+      operationId: importConversation
+      parameters:
+        - description: Idempotency key that prevents processing a request twice. Use a unique UUID v4 per request.
+          in: header
+          name: Idempotency-Key
+          required: true
+          schema:
+            description: Idempotency key that prevents processing a request twice. Use a unique UUID v4 per request.
+            maxLength: 255
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ImportConversationRequest"
+        required: true
+      responses:
+        "202":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ImportedConversation"
+          description: Accepted
+          headers:
+            Location:
+              schema:
+                description: Path of the conversation
+                type: string
+        default:
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Error
+      summary: Import a finished transcript
+      tags:
+        - Conversations
+  /conversations/{id}:
+    delete:
+      description: Erases the conversation with its turns, its moments and the webhook deliveries that carry them.
+      operationId: deleteConversation
+      parameters:
+        - description: Conversation ID
+          in: path
+          name: id
+          required: true
+          schema:
+            description: Conversation ID
+            examples:
+              - cnv_2jxsy8cc8v0348asy6t1
+            type: string
+      responses:
+        "204":
+          description: No Content
+        default:
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Error
+      summary: Delete a conversation
+      tags:
+        - Conversations
+    get:
+      description: Returns one conversation.
+      operationId: getConversation
+      parameters:
+        - description: Conversation ID
+          in: path
+          name: id
+          required: true
+          schema:
+            description: Conversation ID
+            examples:
+              - cnv_2jxsy8cc8v0348asy6t1
+            type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Conversation"
+          description: OK
+        default:
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Error
+      summary: Get a conversation
+      tags:
+        - Conversations
+  /conversations/{id}/audio-sessions:
+    post:
+      description: |-
+        Grants a WebSocket that streams one source of the conversation's audio, local for the microphone or remote for everyone else, to be transcribed into its turns. Hand url to the browser that captures the audio: it opens the socket once, within a minute, with no API key. One socket streams each source at a time. No audio is stored.
+
+        Each stream's audio counts toward the month's transcription minutes, so a microphone and a tab count twice. Once the plan's allowance for the key's environment is used, a new session is refused with limit.transcription_minutes or limit.test_transcription_minutes; a socket already streaming runs on.
+      operationId: createAudioSession
+      parameters:
+        - description: Idempotency key that prevents processing a request twice. Use a unique UUID v4 per request.
+          in: header
+          name: Idempotency-Key
+          required: true
+          schema:
+            description: Idempotency key that prevents processing a request twice. Use a unique UUID v4 per request.
+            maxLength: 255
+            type: string
+        - description: Conversation ID
+          in: path
+          name: id
+          required: true
+          schema:
+            description: Conversation ID
+            examples:
+              - cnv_2jxsy8cc8v0348asy6t1
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AudioCreateSessionRequest"
+        required: true
+      responses:
+        "201":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AudioCreatedSession"
+          description: Created
+        default:
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Error
+      summary: Create an audio session
+      tags:
+        - Conversations
+  /conversations/{id}/bot:
+    post:
+      description: |-
+        Sends a bot named Sparkle Notetaker, or name, to the Zoom, Google Meet or Microsoft Teams meeting at meeting_url. Once someone admits it, its transcript reaches the conversation as turns, as a Recall.ai receiver's do, and the conversation ends once the bot leaves. The bot's state shows on the conversation as bot. The conversation must be live and have had no bot.
+
+        A bot's minutes run from joining to leaving. A test key's bot counts toward the month's test bot minutes; once they are used a new bot is refused with limit.test_bot_minutes, while a bot in a call stays until the plan's longest test bot, or 120% of those minutes. A live key's bot is billed per second on Pro and Scale, and refused on Free with 403 limit.bot_minutes; it stays until the plan's longest live bot. Recording consent is yours to get: the bot joins under the name you give it.
+      operationId: sendConversationBot
+      parameters:
+        - description: Idempotency key that prevents processing a request twice. Use a unique UUID v4 per request.
+          in: header
+          name: Idempotency-Key
+          required: true
+          schema:
+            description: Idempotency key that prevents processing a request twice. Use a unique UUID v4 per request.
+            maxLength: 255
+            type: string
+        - description: Conversation ID
+          in: path
+          name: id
+          required: true
+          schema:
+            description: Conversation ID
+            examples:
+              - cnv_2jxsy8cc8v0348asy6t1
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/MeetingbotSendBotRequest"
+        required: true
+      responses:
+        "202":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ConversationBot"
+          description: Accepted
+        default:
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Error
+      summary: Send a meeting bot
+      tags:
+        - Conversations
+  /conversations/{id}/deliveries:
+    get:
+      description: "Lists the webhook deliveries of the conversation's events, newest first, with cursor pagination: to the organization's subscriptions and to its own webhook, each named by its subscription and the host of its URL."
+      operationId: listConversationDeliveries
+      parameters:
+        - description: Conversation ID
+          in: path
+          name: id
+          required: true
+          schema:
+            description: Conversation ID
+            examples:
+              - cnv_2jxsy8cc8v0348asy6t1
+            type: string
+        - description: Opaque pagination cursor, from the previous response's page_info.end_cursor.
+          explode: false
+          in: query
+          name: cursor
+          schema:
+            description: Opaque pagination cursor, from the previous response's page_info.end_cursor.
+            type: string
+        - description: Items per page, up to 100; more is 100. Absent, or less than 1, is 10.
+          explode: false
+          in: query
+          name: limit
+          schema:
+            description: Items per page, up to 100; more is 100. Absent, or less than 1, is 10.
+            format: int64
+            type: integer
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PageConversationDelivery"
+          description: OK
+          headers:
+            Link:
+              schema:
+                description: Pagination links (RFC 8288)
+                type: string
+        default:
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Error
+      summary: List webhook deliveries
+      tags:
+        - Conversations
+  /conversations/{id}/end:
+    post:
+      description: Stops the conversation taking turns and lets every pending moment go after the turns already sent. Those moments arrive on the stream and the webhooks within seconds.
+      operationId: endConversation
+      parameters:
+        - description: Idempotency key that prevents processing a request twice. Use a unique UUID v4 per request.
+          in: header
+          name: Idempotency-Key
+          required: true
+          schema:
+            description: Idempotency key that prevents processing a request twice. Use a unique UUID v4 per request.
+            maxLength: 255
+            type: string
+        - description: Conversation ID
+          in: path
+          name: id
+          required: true
+          schema:
+            description: Conversation ID
+            examples:
+              - cnv_2jxsy8cc8v0348asy6t1
+            type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Conversation"
+          description: OK
+        default:
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Error
+      summary: End a conversation
+      tags:
+        - Conversations
+  /conversations/{id}/moments:
+    get:
+      description: Lists the conversation's moments in the order they were let go, with cursor pagination.
+      operationId: listConversationMoments
+      parameters:
+        - description: Conversation ID
+          in: path
+          name: id
+          required: true
+          schema:
+            description: Conversation ID
+            examples:
+              - cnv_2jxsy8cc8v0348asy6t1
+            type: string
+        - description: Opaque pagination cursor, from the previous response's page_info.end_cursor.
+          explode: false
+          in: query
+          name: cursor
+          schema:
+            description: Opaque pagination cursor, from the previous response's page_info.end_cursor.
+            type: string
+        - description: Items per page, up to 100; more is 100. Absent, or less than 1, is 10.
+          explode: false
+          in: query
+          name: limit
+          schema:
+            description: Items per page, up to 100; more is 100. Absent, or less than 1, is 10.
+            format: int64
+            type: integer
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PageMoment"
+          description: OK
+          headers:
+            Link:
+              schema:
+                description: Pagination links (RFC 8288)
+                type: string
+        default:
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Error
+      summary: List moments
+      tags:
+        - Conversations
+  /conversations/{id}/stream:
+    get:
+      description: Sends the conversation's moments as server-sent events, those already let go first, then conversation.ended once the ended conversation's last moment has gone. Each event's id resumes the stream after it when sent back as Last-Event-ID.
+      operationId: openConversationStream
+      parameters:
+        - description: Conversation ID
+          in: path
+          name: id
+          required: true
+          schema:
+            description: Conversation ID
+            examples:
+              - cnv_2jxsy8cc8v0348asy6t1
+            type: string
+        - description: The id of the last event received, to resume after it
+          in: header
+          name: Last-Event-Id
+          schema:
+            description: The id of the last event received, to resume after it
+            type: string
+      responses:
+        "200":
+          content:
+            text/event-stream:
+              schema:
+                items:
+                  oneOf:
+                    - properties:
+                        data:
+                          $ref: "#/components/schemas/ConversationEndedEvent"
+                        event:
+                          const: conversation.ended
+                          type: string
+                      required:
+                        - event
+                        - data
+                      type: object
+                    - properties:
+                        data:
+                          $ref: "#/components/schemas/MomentDetectedEvent"
+                        event:
+                          const: moment.detected
+                          type: string
+                      required:
+                        - event
+                        - data
+                      type: object
+                type: array
+          description: OK
+        default:
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Error
+      summary: Follow moments in real time
+      tags:
+        - Conversations
+  /conversations/{id}/turns:
+    get:
+      description: Lists the conversation's stored turns, partial ones included, in start order.
+      operationId: listConversationTurns
+      parameters:
+        - description: Conversation ID
+          in: path
+          name: id
+          required: true
+          schema:
+            description: Conversation ID
+            examples:
+              - cnv_2jxsy8cc8v0348asy6t1
+            type: string
+        - description: Opaque pagination cursor, from the previous response's page_info.end_cursor.
+          explode: false
+          in: query
+          name: cursor
+          schema:
+            description: Opaque pagination cursor, from the previous response's page_info.end_cursor.
+            type: string
+        - description: Items per page, up to 100; more is 100. Absent, or less than 1, is 10.
+          explode: false
+          in: query
+          name: limit
+          schema:
+            description: Items per page, up to 100; more is 100. Absent, or less than 1, is 10.
+            format: int64
+            type: integer
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PageTurn"
+          description: OK
+          headers:
+            Link:
+              schema:
+                description: Pagination links (RFC 8288)
+                type: string
+        default:
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Error
+      summary: List turns
+      tags:
+        - Conversations
+    post:
+      description: Stores a batch of turns. A turn sent again under the same id replaces it; only final turns reach the gate, the first time each is final, so repeating a batch is safe. Turns in a batch go to the gate in start order; batches go in the order they arrive.
+      operationId: addConversationTurns
+      parameters:
+        - description: Idempotency key that prevents processing a request twice. Use a unique UUID v4 per request.
+          in: header
+          name: Idempotency-Key
+          required: true
+          schema:
+            description: Idempotency key that prevents processing a request twice. Use a unique UUID v4 per request.
+            maxLength: 255
+            type: string
+        - description: Conversation ID
+          in: path
+          name: id
+          required: true
+          schema:
+            description: Conversation ID
+            examples:
+              - cnv_2jxsy8cc8v0348asy6t1
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ConversationAppendTurnsRequest"
+        required: true
+      responses:
+        "202":
+          description: Accepted
+        default:
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Error
+      summary: Add turns
+      tags:
+        - Conversations
+  /events/stream:
+    get:
+      description: |-
+        For development, and what `sparkle listen` uses: sends the events of every test conversation in the organization as server-sent events, each with the `id` and body a test webhook subscription to `*` receives. Live events never go through it, and a live API key is refused with `forbidden.event_stream_live_key`: use webhooks for those.
+
+        A connection starts with new events. Each event's id resumes the stream after it when sent back as Last-Event-ID, for up to 15 minutes after the connection dropped. When events after that position are no longer held, the stream sends `stream.reset` first, then goes on with what it still has. An event can arrive twice: skip an event `id` you've seen.
+      operationId: openEventStream
+      parameters:
+        - description: The id of the last event received, to resume after it
+          in: header
+          name: Last-Event-Id
+          schema:
+            description: The id of the last event received, to resume after it
+            type: string
+      responses:
+        "200":
+          content:
+            text/event-stream:
+              schema:
+                items:
+                  oneOf:
+                    - properties:
+                        data:
+                          $ref: "#/components/schemas/ConversationCreatedEvent"
+                        event:
+                          const: conversation.created
+                          type: string
+                      required:
+                        - event
+                        - data
+                      type: object
+                    - properties:
+                        data:
+                          $ref: "#/components/schemas/ConversationDeletedEvent"
+                        event:
+                          const: conversation.deleted
+                          type: string
+                      required:
+                        - event
+                        - data
+                      type: object
+                    - properties:
+                        data:
+                          $ref: "#/components/schemas/ConversationEndedEvent"
+                        event:
+                          const: conversation.ended
+                          type: string
+                      required:
+                        - event
+                        - data
+                      type: object
+                    - properties:
+                        data:
+                          $ref: "#/components/schemas/MomentDetectedEvent"
+                        event:
+                          const: moment.detected
+                          type: string
+                      required:
+                        - event
+                        - data
+                      type: object
+                    - properties:
+                        data:
+                          $ref: "#/components/schemas/StreamResetEvent"
+                        event:
+                          const: stream.reset
+                          type: string
+                      required:
+                        - event
+                        - data
+                      type: object
+                type: array
+          description: OK
+        default:
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Error
+      summary: Follow test events
+      tags:
+        - Events
+  /me:
+    get:
+      description: Returns the API key or personal access token the request used, with the company and organization it acts in. Useful to check that authentication works.
+      operationId: getMe
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthenticatedPrincipal"
+          description: OK
+        default:
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Error
+      summary: Get the authenticated principal
+      tags:
+        - Authentication
+  /moments:
+    get:
+      description: Lists the organization's custom moments, newest first, with cursor pagination.
+      operationId: listCustomMoments
+      parameters:
+        - description: Opaque pagination cursor, from the previous response's page_info.end_cursor.
+          explode: false
+          in: query
+          name: cursor
+          schema:
+            description: Opaque pagination cursor, from the previous response's page_info.end_cursor.
+            type: string
+        - description: Items per page, up to 100; more is 100. Absent, or less than 1, is 10.
+          explode: false
+          in: query
+          name: limit
+          schema:
+            description: Items per page, up to 100; more is 100. Absent, or less than 1, is 10.
+            format: int64
+            type: integer
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PageCustomMoment"
+          description: OK
+          headers:
+            Link:
+              schema:
+                description: Pagination links (RFC 8288)
+                type: string
+        default:
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Error
+      summary: List custom moments
+      tags:
+        - Custom moments
+    post:
+      description: Defines a moment type in plain English. It starts as a draft at version 1, edited in place until it first goes live; make it live with an update. Its name is the kind its moments carry.
+      operationId: createCustomMoment
+      parameters:
+        - description: Idempotency key that prevents processing a request twice. Use a unique UUID v4 per request.
+          in: header
+          name: Idempotency-Key
+          required: true
+          schema:
+            description: Idempotency key that prevents processing a request twice. Use a unique UUID v4 per request.
+            maxLength: 255
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateCustomMomentRequest"
+        required: true
+      responses:
+        "201":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CustomMoment"
+          description: Created
+          headers:
+            Location:
+              schema:
+                description: Path of the created custom moment
+                type: string
+        default:
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Error
+      summary: Define a custom moment
+      tags:
+        - Custom moments
+  /moments/evaluate:
+    post:
+      description: "Runs a custom moment that is not saved over up to 1,000 turns, as it would run live: in the same classifier calls as the built-in kinds and the organization's live custom moments. Returns where it fired and, when expected labels the turns it should fire on, hits, misses, false fires, precision and a suggestion. Also returns the threshold a turn needed and up to 3 near misses: the turns that scored highest without firing, each with its score and why it did not fire. Gives up after 90 seconds. An organization starts at most 10 evaluations a minute. The final turns it reads count against the company's evaluated turns for the month; an evaluation reading more than are left is refused with limit.evaluation_turns."
+      operationId: evaluateCustomMomentDraft
+      parameters:
+        - description: Idempotency key that prevents processing a request twice. Use a unique UUID v4 per request.
+          in: header
+          name: Idempotency-Key
+          required: true
+          schema:
+            description: Idempotency key that prevents processing a request twice. Use a unique UUID v4 per request.
+            maxLength: 255
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/EvaluateDraftCustomMomentRequest"
+        required: true
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CustomMomentEvaluation"
+          description: OK
+        default:
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Error
+      summary: Evaluate an unsaved custom moment
+      tags:
+        - Custom moments
+  /moments/templates:
+    get:
+      description: Lists the ready-made custom moments, each with the organization's own custom moment of its name once it has one.
+      operationId: listCustomMomentTemplates
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                items:
+                  $ref: "#/components/schemas/CustomMomentTemplate"
+                type: array
+          description: OK
+        default:
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Error
+      summary: List custom moment templates
+      tags:
+        - Custom moments
+  /moments/templates/{key}/enable:
+    post:
+      description: Creates the organization's own custom moment from a template, live at once. A template the organization already has a custom moment of is a conflict.
+      operationId: enableCustomMomentTemplate
+      parameters:
+        - description: Idempotency key that prevents processing a request twice. Use a unique UUID v4 per request.
+          in: header
+          name: Idempotency-Key
+          required: true
+          schema:
+            description: Idempotency key that prevents processing a request twice. Use a unique UUID v4 per request.
+            maxLength: 255
+            type: string
+        - description: The template's name
+          in: path
+          name: key
+          required: true
+          schema:
+            description: The template's name
+            examples:
+              - pricing_objection
+            type: string
+      responses:
+        "201":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CustomMoment"
+          description: Created
+          headers:
+            Location:
+              schema:
+                description: Path of the created custom moment
+                type: string
+        default:
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Error
+      summary: Enable a template
+      tags:
+        - Custom moments
+  /moments/{id}:
+    delete:
+      description: Deletes the custom moment and its versions. Moments it detected keep its name as their kind.
+      operationId: deleteCustomMoment
+      parameters:
+        - description: Custom moment ID
+          in: path
+          name: id
+          required: true
+          schema:
+            description: Custom moment ID
+            examples:
+              - mdef_2jxsy8cc8v0348asy6t1
+            type: string
+      responses:
+        "204":
+          description: No Content
+        default:
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Error
+      summary: Delete a custom moment
+      tags:
+        - Custom moments
+    get:
+      description: Returns one custom moment as of its current version.
+      operationId: getCustomMoment
+      parameters:
+        - description: Custom moment ID
+          in: path
+          name: id
+          required: true
+          schema:
+            description: Custom moment ID
+            examples:
+              - mdef_2jxsy8cc8v0348asy6t1
+            type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CustomMoment"
+          description: OK
+        default:
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Error
+      summary: Get a custom moment
+      tags:
+        - Custom moments
+    put:
+      description: Send only the fields to change. Until the custom moment first goes live, a change to when, not_when, the examples, the timing or min_confidence edits its draft in place. Once it has a live_version, such a change writes the next version as a draft, and live_version keeps running until the draft is shadowed and promoted, or promoted directly. A status change, live or disabled, reaches live conversations within seconds.
+      operationId: updateCustomMoment
+      parameters:
+        - description: Idempotency key that prevents processing a request twice. Use a unique UUID v4 per request.
+          in: header
+          name: Idempotency-Key
+          required: true
+          schema:
+            description: Idempotency key that prevents processing a request twice. Use a unique UUID v4 per request.
+            maxLength: 255
+            type: string
+        - description: Custom moment ID
+          in: path
+          name: id
+          required: true
+          schema:
+            description: Custom moment ID
+            examples:
+              - mdef_2jxsy8cc8v0348asy6t1
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateCustomMomentRequest"
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CustomMoment"
+          description: OK
+        default:
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Error
+      summary: Update a custom moment
+      tags:
+        - Custom moments
+  /moments/{id}/evaluate:
+    post:
+      description: "Runs a saved custom moment, its current or an earlier version, over up to 1,000 turns as it would run live. Returns where it fired and, when expected labels the turns it should fire on, hits, misses, false fires, precision and a suggestion. Also returns the threshold a turn needed and up to 3 near misses: the turns that scored highest without firing, each with its score and why it did not fire. Gives up after 90 seconds. An organization starts at most 10 evaluations a minute. The final turns it reads count against the company's evaluated turns for the month; an evaluation reading more than are left is refused with limit.evaluation_turns."
+      operationId: evaluateCustomMoment
+      parameters:
+        - description: Idempotency key that prevents processing a request twice. Use a unique UUID v4 per request.
+          in: header
+          name: Idempotency-Key
+          required: true
+          schema:
+            description: Idempotency key that prevents processing a request twice. Use a unique UUID v4 per request.
+            maxLength: 255
+            type: string
+        - description: Custom moment ID
+          in: path
+          name: id
+          required: true
+          schema:
+            description: Custom moment ID
+            examples:
+              - mdef_2jxsy8cc8v0348asy6t1
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/EvaluateCustomMomentRequest"
+        required: true
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CustomMomentEvaluation"
+          description: OK
+        default:
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Error
+      summary: Evaluate a custom moment
+      tags:
+        - Custom moments
+  /moments/{id}/fires:
+    get:
+      description: "Lists the moments the custom moment detected across the organization's conversations, newest first, with cursor pagination: since since, the last week by default, and of one version with version. Moments a version running in shadow detected are left out unless include_shadow is true, so with the same window and no include_shadow the list holds as many moments as the versions' fires less their shadow_fires."
+      operationId: listCustomMomentFires
+      parameters:
+        - description: Custom moment ID
+          in: path
+          name: id
+          required: true
+          schema:
+            description: Custom moment ID
+            examples:
+              - mdef_2jxsy8cc8v0348asy6t1
+            type: string
+        - description: Opaque pagination cursor, from the previous response's page_info.end_cursor.
+          explode: false
+          in: query
+          name: cursor
+          schema:
+            description: Opaque pagination cursor, from the previous response's page_info.end_cursor.
+            type: string
+        - description: Items per page, up to 100; more is 100. Absent, or less than 1, is 10.
+          explode: false
+          in: query
+          name: limit
+          schema:
+            description: Items per page, up to 100; more is 100. Absent, or less than 1, is 10.
+            format: int64
+            type: integer
+        - description: List moments recorded from this time on; a week ago when absent
+          explode: false
+          in: query
+          name: since
+          schema:
+            description: List moments recorded from this time on; a week ago when absent
+            format: date-time
+            type: string
+        - description: Only the moments this version detected
+          explode: false
+          in: query
+          name: version
+          schema:
+            description: Only the moments this version detected
+            format: int64
+            type: integer
+        - description: Also list the moments a version running in shadow detected, marked by shadow
+          explode: false
+          in: query
+          name: include_shadow
+          schema:
+            description: Also list the moments a version running in shadow detected, marked by shadow
+            type: boolean
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PageCustomMomentFireItem"
+          description: OK
+          headers:
+            Link:
+              schema:
+                description: Pagination links (RFC 8288)
+                type: string
+        default:
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Error
+      summary: List a custom moment's fires
+      tags:
+        - Custom moments
+  /moments/{id}/versions:
+    get:
+      description: "Lists every version with how many moments each detected since since, the last week by default. While a version runs in shadow, compares it with the live version on the same conversations: the turns both fired on, only the live one, and only the shadow."
+      operationId: listCustomMomentVersions
+      parameters:
+        - description: Custom moment ID
+          in: path
+          name: id
+          required: true
+          schema:
+            description: Custom moment ID
+            examples:
+              - mdef_2jxsy8cc8v0348asy6t1
+            type: string
+        - description: Count moments from this time on; a week ago when absent
+          explode: false
+          in: query
+          name: since
+          schema:
+            description: Count moments from this time on; a week ago when absent
+            format: date-time
+            type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CustomMomentVersions"
+          description: OK
+        default:
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Error
+      summary: List a custom moment's versions
+      tags:
+        - Custom moments
+  /moments/{id}/versions/{n}/promote:
+    post:
+      description: "Makes the version the live one in one step: the version that was live is archived, and a shadow of this version ends."
+      operationId: promoteCustomMomentVersion
+      parameters:
+        - description: Idempotency key that prevents processing a request twice. Use a unique UUID v4 per request.
+          in: header
+          name: Idempotency-Key
+          required: true
+          schema:
+            description: Idempotency key that prevents processing a request twice. Use a unique UUID v4 per request.
+            maxLength: 255
+            type: string
+        - description: Custom moment ID
+          in: path
+          name: id
+          required: true
+          schema:
+            description: Custom moment ID
+            examples:
+              - mdef_2jxsy8cc8v0348asy6t1
+            type: string
+        - description: The version
+          in: path
+          name: "n"
+          required: true
+          schema:
+            description: The version
+            format: int64
+            minimum: 1
+            type: integer
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CustomMoment"
+          description: OK
+        default:
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Error
+      summary: Promote a version
+      tags:
+        - Custom moments
+  /moments/{id}/versions/{n}/shadow:
+    delete:
+      description: Stops the version running in shadow without promoting it. The version returns to draft, the moments it already detected stay for the comparison, and live conversations stop reading it within seconds. Stopping a version that is not in shadow changes nothing.
+      operationId: stopCustomMomentShadow
+      parameters:
+        - description: Custom moment ID
+          in: path
+          name: id
+          required: true
+          schema:
+            description: Custom moment ID
+            examples:
+              - mdef_2jxsy8cc8v0348asy6t1
+            type: string
+        - description: The version
+          in: path
+          name: "n"
+          required: true
+          schema:
+            description: The version
+            format: int64
+            minimum: 1
+            type: integer
+      responses:
+        "204":
+          description: No Content
+        default:
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Error
+      summary: Stop a shadow
+      tags:
+        - Custom moments
+    post:
+      description: Runs the version beside the live one on live conversations. Its moments are stored for the comparison and never sent to streams or webhooks. The custom moment must be live.
+      operationId: shadowCustomMomentVersion
+      parameters:
+        - description: Idempotency key that prevents processing a request twice. Use a unique UUID v4 per request.
+          in: header
+          name: Idempotency-Key
+          required: true
+          schema:
+            description: Idempotency key that prevents processing a request twice. Use a unique UUID v4 per request.
+            maxLength: 255
+            type: string
+        - description: Custom moment ID
+          in: path
+          name: id
+          required: true
+          schema:
+            description: Custom moment ID
+            examples:
+              - mdef_2jxsy8cc8v0348asy6t1
+            type: string
+        - description: The version
+          in: path
+          name: "n"
+          required: true
+          schema:
+            description: The version
+            format: int64
+            minimum: 1
+            type: integer
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CustomMoment"
+          description: OK
+        default:
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Error
+      summary: Run a version in shadow
+      tags:
+        - Custom moments
+  /plan:
+    get:
+      description: "Returns the company's plan, its limits, what it includes, and the usage counted against the limits: minutes this UTC month for the whole company, custom moments, webhook endpoints and API keys for the key's organization. Any key of the organization can read it."
+      operationId: getPlan
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PlanOverview"
+          description: OK
+        default:
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Error
+      summary: Get the plan
+      tags:
+        - Plan
+  /webhooks:
+    get:
+      description: Lists the organization's webhook subscriptions with cursor pagination.
+      operationId: listWebhookSubscriptions
+      parameters:
+        - description: Opaque pagination cursor, from the previous response's page_info.end_cursor.
+          explode: false
+          in: query
+          name: cursor
+          schema:
+            description: Opaque pagination cursor, from the previous response's page_info.end_cursor.
+            type: string
+        - description: Items per page, up to 100; more is 100. Absent, or less than 1, is 10.
+          explode: false
+          in: query
+          name: limit
+          schema:
+            description: Items per page, up to 100; more is 100. Absent, or less than 1, is 10.
+            format: int64
+            type: integer
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PageWebhookSubscription"
+          description: OK
+          headers:
+            Link:
+              schema:
+                description: Pagination links (RFC 8288)
+                type: string
+        default:
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Error
+      summary: List webhook subscriptions
+      tags:
+        - Webhooks
+    post:
+      description: "Creates a webhook subscription to receive event notifications and sends a webhook.ping to the URL. The secret that signs the deliveries appears only in this response: keep it to verify each delivery's signature. Send `events: [\"*\"]` to receive every event, those added later included. A `test` subscription receives test conversations' events only and a `live` one live conversations' only; the environment cannot be changed later. An API key creates subscriptions in its own environment only."
+      operationId: createWebhookSubscription
+      parameters:
+        - description: Idempotency key that prevents processing a request twice. Use a unique UUID v4 per request.
+          in: header
+          name: Idempotency-Key
+          required: true
+          schema:
+            description: Idempotency key that prevents processing a request twice. Use a unique UUID v4 per request.
+            maxLength: 255
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateWebhookSubscriptionRequest"
+        required: true
+      responses:
+        "201":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WebhookCreated"
+          description: Created
+          headers:
+            Location:
+              schema:
+                description: Path of the created subscription
+                type: string
+        default:
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Error
+      summary: Create a webhook subscription
+      tags:
+        - Webhooks
+  /webhooks/{id}:
+    delete:
+      description: Deletes a webhook subscription. Pending deliveries are no longer sent.
+      operationId: deleteWebhookSubscription
+      parameters:
+        - description: Subscription ID
+          in: path
+          name: id
+          required: true
+          schema:
+            description: Subscription ID
+            examples:
+              - whs_abc123
+            type: string
+      responses:
+        "204":
+          description: No Content
+        default:
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Error
+      summary: Delete a webhook subscription
+      tags:
+        - Webhooks
+    get:
+      description: Returns one webhook subscription.
+      operationId: getWebhookSubscription
+      parameters:
+        - description: Subscription ID
+          in: path
+          name: id
+          required: true
+          schema:
+            description: Subscription ID
+            examples:
+              - whs_abc123
+            type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WebhookSubscription"
+          description: OK
+        default:
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Error
+      summary: Get a webhook subscription
+      tags:
+        - Webhooks
+    put:
+      description: "Updates a webhook subscription. Send only the fields to change; `events: [\"*\"]` receives every event, those added later included."
+      operationId: updateWebhookSubscription
+      parameters:
+        - description: Idempotency key that prevents processing a request twice. Use a unique UUID v4 per request.
+          in: header
+          name: Idempotency-Key
+          required: true
+          schema:
+            description: Idempotency key that prevents processing a request twice. Use a unique UUID v4 per request.
+            maxLength: 255
+            type: string
+        - description: Subscription ID
+          in: path
+          name: id
+          required: true
+          schema:
+            description: Subscription ID
+            examples:
+              - whs_abc123
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateWebhookSubscriptionRequest"
+        required: true
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WebhookSubscription"
+          description: OK
+        default:
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Error
+      summary: Update a webhook subscription
+      tags:
+        - Webhooks
+  /webhooks/{id}/deliveries:
+    get:
+      description: "Lists one subscription's deliveries, newest first, with cursor pagination: each one's status, attempts, and the status code and duration of its last attempt."
+      operationId: listWebhookDeliveries
+      parameters:
+        - description: Subscription ID
+          in: path
+          name: id
+          required: true
+          schema:
+            description: Subscription ID
+            examples:
+              - whs_abc123
+            type: string
+        - description: Opaque pagination cursor, from the previous response's page_info.end_cursor.
+          explode: false
+          in: query
+          name: cursor
+          schema:
+            description: Opaque pagination cursor, from the previous response's page_info.end_cursor.
+            type: string
+        - description: Items per page, up to 100; more is 100. Absent, or less than 1, is 10.
+          explode: false
+          in: query
+          name: limit
+          schema:
+            description: Items per page, up to 100; more is 100. Absent, or less than 1, is 10.
+            format: int64
+            type: integer
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PageWebhookDelivery"
+          description: OK
+          headers:
+            Link:
+              schema:
+                description: Pagination links (RFC 8288)
+                type: string
+        default:
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Error
+      summary: List webhook deliveries
+      tags:
+        - Webhooks
+  /webhooks/{id}/deliveries/replay-skipped:
+    post:
+      description: Replays the deliveries skipped while the subscription was paused, oldest first, each as a new delivery whose `replay_of` names it. A skipped delivery already replayed is left out, so calling again replays only the rest. It replays up to 500 per call; `has_more` says whether more are left. A retry with the same `Idempotency-Key` answers the first call and replays nothing.
+      operationId: replaySkippedWebhookDeliveries
+      parameters:
+        - description: Idempotency key that prevents processing a request twice. Use a unique UUID v4 per request.
+          in: header
+          name: Idempotency-Key
+          required: true
+          schema:
+            description: Idempotency key that prevents processing a request twice. Use a unique UUID v4 per request.
+            maxLength: 255
+            type: string
+        - description: Subscription ID
+          in: path
+          name: id
+          required: true
+          schema:
+            description: Subscription ID
+            examples:
+              - whs_abc123
+            type: string
+      responses:
+        "202":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WebhookReplaySkippedResult"
+          description: Accepted
+        default:
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Error
+      summary: Replay skipped webhook deliveries
+      tags:
+        - Webhooks
+  /webhooks/{id}/deliveries/{deliveryId}/replay:
+    post:
+      description: Sends a delivery's stored payload again, to the subscription's current URL, as a new delivery whose `replay_of` names the original. It is signed and retried as any delivery, and sent even while the subscription is inactive. A retry with the same `Idempotency-Key` answers the first replay and sends nothing.
+      operationId: replayWebhookDelivery
+      parameters:
+        - description: Idempotency key that prevents processing a request twice. Use a unique UUID v4 per request.
+          in: header
+          name: Idempotency-Key
+          required: true
+          schema:
+            description: Idempotency key that prevents processing a request twice. Use a unique UUID v4 per request.
+            maxLength: 255
+            type: string
+        - description: Subscription ID
+          in: path
+          name: id
+          required: true
+          schema:
+            description: Subscription ID
+            examples:
+              - whs_abc123
+            type: string
+        - description: Delivery ID
+          in: path
+          name: deliveryId
+          required: true
+          schema:
+            description: Delivery ID
+            examples:
+              - whd_abc123
+            type: string
+      responses:
+        "202":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WebhookDelivery"
+          description: Accepted
+        default:
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Error
+      summary: Replay a webhook delivery
+      tags:
+        - Webhooks
+  /webhooks/{id}/rotate-secret:
+    post:
+      description: "Generates a new secret that signs the next deliveries and appears only in this response. The replaced secret keeps signing beside it for `expires_in` seconds, a day by default, so each delivery carries a `v1` for both and a receiver still holding the old secret accepts it while it switches. Send `expires_in: 0` to retire the old secret at once, as after a leak. A retry with the same `Idempotency-Key` answers the first rotation's secret and rotates nothing."
+      operationId: rotateWebhookSecret
+      parameters:
+        - description: Idempotency key that prevents processing a request twice. Use a unique UUID v4 per request.
+          in: header
+          name: Idempotency-Key
+          required: true
+          schema:
+            description: Idempotency key that prevents processing a request twice. Use a unique UUID v4 per request.
+            maxLength: 255
+            type: string
+        - description: Subscription ID
+          in: path
+          name: id
+          required: true
+          schema:
+            description: Subscription ID
+            examples:
+              - whs_abc123
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/WebhookRotateSecretRequest"
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WebhookSecret"
+          description: OK
+        default:
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Error
+      summary: Rotate the signing secret
+      tags:
+        - Webhooks
+  /webhooks/{id}/test:
+    post:
+      description: Delivers a webhook.ping now and answers with what the URL answered.
+      operationId: testWebhookSubscription
+      parameters:
+        - description: Idempotency key that prevents processing a request twice. Use a unique UUID v4 per request.
+          in: header
+          name: Idempotency-Key
+          required: true
+          schema:
+            description: Idempotency key that prevents processing a request twice. Use a unique UUID v4 per request.
+            maxLength: 255
+            type: string
+        - description: Subscription ID
+          in: path
+          name: id
+          required: true
+          schema:
+            description: Subscription ID
+            examples:
+              - whs_abc123
+            type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TestWebhookResult"
+          description: OK
+        default:
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Error
+      summary: Test a webhook subscription
+      tags:
+        - Webhooks
+security:
+  - apiKey: []
+servers:
+  - description: Production
+    url: https://api.sparkle.ai/public/v1
+tags:
+  - description: The credential behind the request
+    name: Authentication
+  - description: "Standing links to transcript vendors: one receiver URL each, every call to it a conversation of its own"
+    name: Connections
+  - description: "Live transcripts: the turns you send, and the moments Sparkle detects in them as a stream and a list"
+    name: Conversations
+  - description: "Your own moment types, written in plain English: define one, evaluate it on a transcript, then make it live beside the built-in kinds"
+    name: Custom moments
+  - description: "The development stream: the events of every test conversation in the organization"
+    name: Events
+  - description: "The company's plan: its limits, what it includes, and the usage counted against them"
+    name: Plan
+  - description: Webhook subscriptions, to receive the organization's events
+    name: Webhooks
+  - description: "The events Sparkle POSTs to the subscriptions' URLs: each one's body and the headers of every delivery"
+    name: Webhook events
+webhooks:
+  conversation.created:
+    post:
+      description: Sent once a conversation is created. `data` is the conversation resource, never the receiver paths or the conversation's webhook secret.
+      operationId: conversationCreated
+      parameters:
+        - description: The event delivered.
+          example: conversation.created
+          in: header
+          name: Sparkle-Event
+          required: true
+          schema:
+            type: string
+        - description: "`t=` the Unix time the attempt was signed, then `v1=` the hex HMAC-SHA256 of `<t>.<body>`, the body exactly as received, keyed with the whole signing secret, `whsec_` prefix included, as UTF-8 bytes. Compare in constant time and reject a `t` more than 5 minutes from your clock. Each attempt, a retry or a replay, is signed anew. While a rotated-out secret still overlaps, the header carries one `v1` per secret, the new one first: accept the delivery when any matches."
+          example: t=1764763200,v1=5f0c3c2a0f7e5e9a43d9b9d1f0a3c6b8e2d4f6a8c0e2b4d6f8a0c2e4b6d8f0a2
+          in: header
+          name: Sparkle-Signature
+          required: true
+          schema:
+            type: string
+        - description: "The delivery, the same on every attempt: use it to drop repeats. A replay (`POST /webhooks/{id}/deliveries/{deliveryId}/replay`) is a new delivery with its own ID. It is also the delivery's `id` in `GET /webhooks/{id}/deliveries`. Absent on the test (`POST /webhooks/{id}/test`)."
+          example: whd_2jxsy8cc8v0348asy6t1
+          in: header
+          name: Sparkle-Delivery
+          schema:
+            type: string
+        - description: "`Sparkle-Webhooks/1.0`. Absent on the test (`POST /webhooks/{id}/test`)."
+          example: Sparkle-Webhooks/1.0
+          in: header
+          name: User-Agent
+          schema:
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ConversationCreatedEvent"
+        required: true
+      responses:
+        2XX:
+          description: Delivered. The response is kept on the delivery, up to 10 KB.
+        3XX:
+          description: "Final failure, not retried: redirects are not followed, so the URL must answer itself."
+        "429":
+          description: Retried, as a network or server failure is.
+        4XX:
+          description: "Final failure, not retried: the delivery becomes `failed`."
+        5XX:
+          description: "Retried: up to 5 attempts, the first at once and the next after 1, 2, 4 and 8 minutes. Each attempt waits up to 30 seconds for the answer. After the fifth, the delivery becomes `failed`. A URL whose address is not on the public internet fails at once, wherever DNS points it."
+      summary: Conversation created
+      tags:
+        - Webhook events
+  conversation.deleted:
+    post:
+      description: Sent once a conversation and everything it held are erased, the webhook deliveries that carried its moments and its own webhook included.
+      operationId: conversationDeleted
+      parameters:
+        - description: The event delivered.
+          example: conversation.deleted
+          in: header
+          name: Sparkle-Event
+          required: true
+          schema:
+            type: string
+        - description: "`t=` the Unix time the attempt was signed, then `v1=` the hex HMAC-SHA256 of `<t>.<body>`, the body exactly as received, keyed with the whole signing secret, `whsec_` prefix included, as UTF-8 bytes. Compare in constant time and reject a `t` more than 5 minutes from your clock. Each attempt, a retry or a replay, is signed anew. While a rotated-out secret still overlaps, the header carries one `v1` per secret, the new one first: accept the delivery when any matches."
+          example: t=1764763200,v1=5f0c3c2a0f7e5e9a43d9b9d1f0a3c6b8e2d4f6a8c0e2b4d6f8a0c2e4b6d8f0a2
+          in: header
+          name: Sparkle-Signature
+          required: true
+          schema:
+            type: string
+        - description: "The delivery, the same on every attempt: use it to drop repeats. A replay (`POST /webhooks/{id}/deliveries/{deliveryId}/replay`) is a new delivery with its own ID. It is also the delivery's `id` in `GET /webhooks/{id}/deliveries`. Absent on the test (`POST /webhooks/{id}/test`)."
+          example: whd_2jxsy8cc8v0348asy6t1
+          in: header
+          name: Sparkle-Delivery
+          schema:
+            type: string
+        - description: "`Sparkle-Webhooks/1.0`. Absent on the test (`POST /webhooks/{id}/test`)."
+          example: Sparkle-Webhooks/1.0
+          in: header
+          name: User-Agent
+          schema:
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ConversationDeletedEvent"
+        required: true
+      responses:
+        2XX:
+          description: Delivered. The response is kept on the delivery, up to 10 KB.
+        3XX:
+          description: "Final failure, not retried: redirects are not followed, so the URL must answer itself."
+        "429":
+          description: Retried, as a network or server failure is.
+        4XX:
+          description: "Final failure, not retried: the delivery becomes `failed`."
+        5XX:
+          description: "Retried: up to 5 attempts, the first at once and the next after 1, 2, 4 and 8 minutes. Each attempt waits up to 30 seconds for the answer. After the fifth, the delivery becomes `failed`. A URL whose address is not on the public internet fails at once, wherever DNS points it."
+      summary: Conversation deleted
+      tags:
+        - Webhook events
+  conversation.ended:
+    post:
+      description: "Sent once an ended conversation's pending moments have all been let go: no `moment.detected` for it is emitted after this one. Deliveries are independent, though, and may arrive out of order: treat the conversation as complete once you hold `summary.moments_count` moments."
+      operationId: conversationEnded
+      parameters:
+        - description: The event delivered.
+          example: conversation.ended
+          in: header
+          name: Sparkle-Event
+          required: true
+          schema:
+            type: string
+        - description: "`t=` the Unix time the attempt was signed, then `v1=` the hex HMAC-SHA256 of `<t>.<body>`, the body exactly as received, keyed with the whole signing secret, `whsec_` prefix included, as UTF-8 bytes. Compare in constant time and reject a `t` more than 5 minutes from your clock. Each attempt, a retry or a replay, is signed anew. While a rotated-out secret still overlaps, the header carries one `v1` per secret, the new one first: accept the delivery when any matches."
+          example: t=1764763200,v1=5f0c3c2a0f7e5e9a43d9b9d1f0a3c6b8e2d4f6a8c0e2b4d6f8a0c2e4b6d8f0a2
+          in: header
+          name: Sparkle-Signature
+          required: true
+          schema:
+            type: string
+        - description: "The delivery, the same on every attempt: use it to drop repeats. A replay (`POST /webhooks/{id}/deliveries/{deliveryId}/replay`) is a new delivery with its own ID. It is also the delivery's `id` in `GET /webhooks/{id}/deliveries`. Absent on the test (`POST /webhooks/{id}/test`)."
+          example: whd_2jxsy8cc8v0348asy6t1
+          in: header
+          name: Sparkle-Delivery
+          schema:
+            type: string
+        - description: "`Sparkle-Webhooks/1.0`. Absent on the test (`POST /webhooks/{id}/test`)."
+          example: Sparkle-Webhooks/1.0
+          in: header
+          name: User-Agent
+          schema:
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ConversationEndedEvent"
+        required: true
+      responses:
+        2XX:
+          description: Delivered. The response is kept on the delivery, up to 10 KB.
+        3XX:
+          description: "Final failure, not retried: redirects are not followed, so the URL must answer itself."
+        "429":
+          description: Retried, as a network or server failure is.
+        4XX:
+          description: "Final failure, not retried: the delivery becomes `failed`."
+        5XX:
+          description: "Retried: up to 5 attempts, the first at once and the next after 1, 2, 4 and 8 minutes. Each attempt waits up to 30 seconds for the answer. After the fifth, the delivery becomes `failed`. A URL whose address is not on the public internet fails at once, wherever DNS points it."
+      summary: Conversation ended
+      tags:
+        - Webhook events
+  moment.detected:
+    post:
+      description: Sent for every moment a conversation's gate lets go, the same event the conversation's stream (`GET /conversations/{id}/stream`) sends, with the same `id`. `data` is the moment as `GET /conversations/{id}/moments` lists it.
+      operationId: momentDetected
+      parameters:
+        - description: The event delivered.
+          example: moment.detected
+          in: header
+          name: Sparkle-Event
+          required: true
+          schema:
+            type: string
+        - description: "`t=` the Unix time the attempt was signed, then `v1=` the hex HMAC-SHA256 of `<t>.<body>`, the body exactly as received, keyed with the whole signing secret, `whsec_` prefix included, as UTF-8 bytes. Compare in constant time and reject a `t` more than 5 minutes from your clock. Each attempt, a retry or a replay, is signed anew. While a rotated-out secret still overlaps, the header carries one `v1` per secret, the new one first: accept the delivery when any matches."
+          example: t=1764763200,v1=5f0c3c2a0f7e5e9a43d9b9d1f0a3c6b8e2d4f6a8c0e2b4d6f8a0c2e4b6d8f0a2
+          in: header
+          name: Sparkle-Signature
+          required: true
+          schema:
+            type: string
+        - description: "The delivery, the same on every attempt: use it to drop repeats. A replay (`POST /webhooks/{id}/deliveries/{deliveryId}/replay`) is a new delivery with its own ID. It is also the delivery's `id` in `GET /webhooks/{id}/deliveries`. Absent on the test (`POST /webhooks/{id}/test`)."
+          example: whd_2jxsy8cc8v0348asy6t1
+          in: header
+          name: Sparkle-Delivery
+          schema:
+            type: string
+        - description: "`Sparkle-Webhooks/1.0`. Absent on the test (`POST /webhooks/{id}/test`)."
+          example: Sparkle-Webhooks/1.0
+          in: header
+          name: User-Agent
+          schema:
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/MomentDetectedEvent"
+        required: true
+      responses:
+        2XX:
+          description: Delivered. The response is kept on the delivery, up to 10 KB.
+        3XX:
+          description: "Final failure, not retried: redirects are not followed, so the URL must answer itself."
+        "429":
+          description: Retried, as a network or server failure is.
+        4XX:
+          description: "Final failure, not retried: the delivery becomes `failed`."
+        5XX:
+          description: "Retried: up to 5 attempts, the first at once and the next after 1, 2, 4 and 8 minutes. Each attempt waits up to 30 seconds for the answer. After the fifth, the delivery becomes `failed`. A URL whose address is not on the public internet fails at once, wherever DNS points it."
+      summary: Moment detected
+      tags:
+        - Webhook events
+  webhook.ping:
+    post:
+      description: Sent when the subscription is created and when its URL changes, and by the test (`POST /webhooks/{id}/test`). It cannot be subscribed to.
+      operationId: webhookPing
+      parameters:
+        - description: The event delivered.
+          example: webhook.ping
+          in: header
+          name: Sparkle-Event
+          required: true
+          schema:
+            type: string
+        - description: "`t=` the Unix time the attempt was signed, then `v1=` the hex HMAC-SHA256 of `<t>.<body>`, the body exactly as received, keyed with the whole signing secret, `whsec_` prefix included, as UTF-8 bytes. Compare in constant time and reject a `t` more than 5 minutes from your clock. Each attempt, a retry or a replay, is signed anew. While a rotated-out secret still overlaps, the header carries one `v1` per secret, the new one first: accept the delivery when any matches."
+          example: t=1764763200,v1=5f0c3c2a0f7e5e9a43d9b9d1f0a3c6b8e2d4f6a8c0e2b4d6f8a0c2e4b6d8f0a2
+          in: header
+          name: Sparkle-Signature
+          required: true
+          schema:
+            type: string
+        - description: "The delivery, the same on every attempt: use it to drop repeats. A replay (`POST /webhooks/{id}/deliveries/{deliveryId}/replay`) is a new delivery with its own ID. It is also the delivery's `id` in `GET /webhooks/{id}/deliveries`. Absent on the test (`POST /webhooks/{id}/test`)."
+          example: whd_2jxsy8cc8v0348asy6t1
+          in: header
+          name: Sparkle-Delivery
+          schema:
+            type: string
+        - description: "`Sparkle-Webhooks/1.0`. Absent on the test (`POST /webhooks/{id}/test`)."
+          example: Sparkle-Webhooks/1.0
+          in: header
+          name: User-Agent
+          schema:
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/WebhookPingEvent"
+        required: true
+      responses:
+        2XX:
+          description: Delivered. The response is kept on the delivery, up to 10 KB.
+        3XX:
+          description: "Final failure, not retried: redirects are not followed, so the URL must answer itself."
+        "429":
+          description: Retried, as a network or server failure is.
+        4XX:
+          description: "Final failure, not retried: the delivery becomes `failed`."
+        5XX:
+          description: "Retried: up to 5 attempts, the first at once and the next after 1, 2, 4 and 8 minutes. Each attempt waits up to 30 seconds for the answer. After the fifth, the delivery becomes `failed`. A URL whose address is not on the public internet fails at once, wherever DNS points it."
+      summary: Ping
+      tags:
+        - Webhook events

@@ -1,0 +1,4 @@
+/.goreleaser/
+/dist/
+/node_modules/
+/*.tgz
