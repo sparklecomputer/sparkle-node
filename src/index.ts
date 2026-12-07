@@ -1,5 +1,14 @@
 import { HttpClient, type ClientOptions } from "./core.js";
-import { Connections, Conversations, Events, Me, Moments, Plan, Webhooks } from "./resources.js";
+import {
+  Connections,
+  Conversations,
+  Events,
+  Me,
+  Moments,
+  Organizations,
+  Plan,
+  Webhooks,
+} from "./resources.js";
 import { verifyWebhook } from "./webhooks.js";
 
 /**
@@ -23,9 +32,13 @@ export class Sparkle {
   readonly connections: Connections;
   readonly webhooks: Webhooks;
   readonly me: Me;
+  readonly organizations: Organizations;
   readonly plan: Plan;
 
-  /** @param apiKey `spk_test_…` or `spk_live_…`; the `SPARKLE_API_KEY` variable when absent. */
+  /**
+   * @param apiKey `spk_test_…`, `spk_live_…` or a personal access token, `pat_…`; the
+   * `SPARKLE_API_KEY` variable when absent.
+   */
   constructor(apiKey?: string, options: ClientOptions = {}) {
     const key = apiKey ?? readEnv("SPARKLE_API_KEY");
     if (!key) {
@@ -41,6 +54,7 @@ export class Sparkle {
     this.connections = new Connections(client);
     this.webhooks = new Webhooks(client);
     this.me = new Me(client);
+    this.organizations = new Organizations(client);
     this.plan = new Plan(client);
   }
 }

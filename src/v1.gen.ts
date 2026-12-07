@@ -630,6 +630,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/organizations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List your organizations
+         * @description Lists the organizations you can use, by name, all in one page. If your personal access token can use several, send the ID of the one you want in the `X-Organization-ID` header of your other requests; this one doesn't need it. An API key gets the one organization it belongs to.
+         */
+        get: operations["listOrganizations"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/plan": {
         parameters: {
             query?: never;
@@ -942,7 +962,7 @@ export interface components {
             url?: string;
         };
         AuthenticatedPrincipal: {
-            /** @description Organizations the personal access token can reach */
+            /** @description IDs of the organizations the personal access token can use */
             allowed_organization_ids?: string[];
             /** @description The personal access token's user email */
             email?: string;
@@ -2286,6 +2306,15 @@ export interface components {
             /** @description The name the turn was sent with; null when none was */
             name: string | null;
         };
+        OrganizationReference: {
+            /**
+             * @description Organization ID
+             * @example org_abc123
+             */
+            id: string;
+            /** @description The organization's name */
+            name: string;
+        };
         PageConnection: {
             items: components["schemas"]["Connection"][];
             page_info: components["schemas"]["PageInfo"];
@@ -2323,6 +2352,10 @@ export interface components {
         };
         PageMoment: {
             items: components["schemas"]["Moment"][];
+            page_info: components["schemas"]["PageInfo"];
+        };
+        PageOrganizationReference: {
+            items: components["schemas"]["OrganizationReference"][];
             page_info: components["schemas"]["PageInfo"];
         };
         PageTurn: {
@@ -4322,6 +4355,35 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    listOrganizations: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PageOrganizationReference"];
+                };
             };
             /** @description Error */
             default: {

@@ -11,3 +11,6 @@ The first version:
 - `Sparkle.webhooks.verify` for signed webhooks
 - `recordAudio` in `@sparklecomputer/sdk/browser`, for the microphone and a meeting tab
 - Retries with idempotency keys, and cursor pagination
+- `organizationId` in the client's options, for a personal access token when you have several
+  organizations
+- `organizations.list`, the organizations you can use

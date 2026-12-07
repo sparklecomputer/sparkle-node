@@ -297,6 +297,7 @@ which has no `id` or `data`.
 | `webhooks.deliveries.replaySkipped(webhookId)`           | `POST /webhooks/{id}/deliveries/replay-skipped`      |
 | `webhooks.test(id)`                                      | `POST /webhooks/{id}/test`                           |
 | `me.get()`                                               | `GET /me`                                            |
+| `organizations.list()`                                   | `GET /organizations`                                 |
 | `plan.get()`                                             | `GET /plan`                                          |
 
 Every method but `stream` and `relay` takes a last `{ idempotencyKey?, signal?, timeoutMs? }` argument;
@@ -433,3 +434,16 @@ const sparkle = new Sparkle("spk_live_…", {
 ```
 
 Keep live keys on your server: anyone who holds one can act for your organization.
+
+A personal access token (`pat_…`) works in place of an API key. If you have several organizations, list
+them to find the ID of the one you want, then pass it as `organizationId`:
+
+```ts
+for await (const organization of new Sparkle("pat_…").organizations.list()) {
+  console.log(organization.id, organization.name);
+}
+
+const sparkle = new Sparkle("pat_…", { organizationId: "org_…" });
+```
+
+API keys, and tokens of people with one organization, don't need it.

@@ -53,7 +53,7 @@ components:
       additionalProperties: false
       properties:
         allowed_organization_ids:
-          description: Organizations the personal access token can reach
+          description: IDs of the organizations the personal access token can use
           items:
             type: string
           type: array
@@ -2227,6 +2227,21 @@ components:
         - key
         - name
       type: object
+    OrganizationReference:
+      additionalProperties: false
+      properties:
+        id:
+          description: Organization ID
+          examples:
+            - org_abc123
+          type: string
+        name:
+          description: The organization's name
+          type: string
+      required:
+        - id
+        - name
+      type: object
     PageConnection:
       additionalProperties: false
       properties:
@@ -2327,6 +2342,19 @@ components:
         items:
           items:
             $ref: "#/components/schemas/Moment"
+          type: array
+        page_info:
+          $ref: "#/components/schemas/PageInfo"
+      required:
+        - items
+        - page_info
+      type: object
+    PageOrganizationReference:
+      additionalProperties: false
+      properties:
+        items:
+          items:
+            $ref: "#/components/schemas/OrganizationReference"
           type: array
         page_info:
           $ref: "#/components/schemas/PageInfo"
@@ -3157,7 +3185,10 @@ components:
       type: object
   securitySchemes:
     apiKey:
-      description: API key (prefix `spk_test_` or `spk_live_`), which sees and acts on its own environment only, or personal access token (prefix `pat_`), which sees both
+      description: |-
+        API key (prefix `spk_test_` or `spk_live_`), which sees and acts on its own environment only, or personal access token (prefix `pat_`), which sees both.
+
+        A token uses its user's organization. A user with several names one by sending its ID in the `X-Organization-ID` header; `GET /organizations` lists them. API keys never need that header.
       in: header
       name: X-API-Key
       type: apiKey
@@ -4747,6 +4778,26 @@ paths:
       summary: Run a version in shadow
       tags:
         - Custom moments
+  /organizations:
+    get:
+      description: Lists the organizations you can use, by name, all in one page. If your personal access token can use several, send the ID of the one you want in the `X-Organization-ID` header of your other requests; this one doesn't need it. An API key gets the one organization it belongs to.
+      operationId: listOrganizations
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PageOrganizationReference"
+          description: OK
+        default:
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Error
+      summary: List your organizations
+      tags:
+        - Organizations
   /plan:
     get:
       description: "Returns the company's plan, its limits, what it includes, and the usage counted against the limits: minutes this UTC month for the whole company, custom moments, webhook endpoints and API keys for the key's organization. Any key of the organization can read it."
@@ -5177,6 +5228,8 @@ tags:
     name: Custom moments
   - description: "The development stream: the events of every test conversation in the organization"
     name: Events
+  - description: The organizations your API key or personal access token can use
+    name: Organizations
   - description: "The company's plan: its limits, what it includes, and the usage counted against them"
     name: Plan
   - description: Webhook subscriptions, to receive the organization's events

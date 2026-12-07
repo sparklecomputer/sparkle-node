@@ -20,6 +20,16 @@ async function urlWith(baseUrl: string | undefined) {
   return sent[0]?.url;
 }
 
+/** The X-Organization-ID a client made with `organizationId` sends on a call, a stream and a relay. */
+async function organizationsWith(organizationId: string | undefined) {
+  const { fetch, sent } = mockFetch(json(200, {}), json(400, {}), json(400, {}));
+  const { conversations, me } = new Sparkle("pat_key", { fetch, organizationId });
+  await me.get();
+  await Array.fromAsync(conversations.stream("cnv_1")).catch(() => undefined);
+  await conversations.relay("cnv_1", new Request("https://app.example.com/stream"));
+  return sent.map((r) => r.headers.get("X-Organization-ID"));
+}
+
 function page(ids: string[], endCursor: string | null) {
   return json(200, {
     items: ids.map((id) => ({ id })),
@@ -321,6 +331,14 @@ describe("the API key", () => {
     delete process.env["SPARKLE_API_KEY"];
 
     expect(() => new Sparkle()).toThrow(/SPARKLE_API_KEY/);
+  });
+});
+
+describe("the organization", () => {
+  it("is sent on calls, streams and relays, and left out when absent or empty", async () => {
+    expect(await organizationsWith("org_1")).toEqual(["org_1", "org_1", "org_1"]);
+    expect(await organizationsWith(undefined)).toEqual([null, null, null]);
+    expect(await organizationsWith("")).toEqual([null, null, null]);
   });
 });
 

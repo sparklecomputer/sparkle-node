@@ -51,6 +51,7 @@ export type ConnectionPayload = ConnectionPayloadList["items"][number];
 export type ConnectionTestResult = ResponseOf<"/connections/{id}/test", "post">;
 /** The credential a request used, with the company and organization it acts in. */
 export type AuthenticatedPrincipal = ResponseOf<"/me", "get">;
+export type Organization = ItemOf<"/organizations">;
 export type PlanOverview = ResponseOf<"/plan", "get">;
 export type PageInfo = ResponseOf<"/conversations", "get">["page_info"];
 

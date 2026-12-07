@@ -45,6 +45,7 @@ const calls: Record<string, (sparkle: Sparkle) => unknown> = {
   addConversationTurns: (s) => s.conversations.turns.send("1", turns),
   openEventStream: (s) => s.events.stream()[Symbol.asyncIterator]().next(),
   getMe: (s) => s.me.get(),
+  listOrganizations: (s) => s.organizations.list(),
   getPlan: (s) => s.plan.get(),
   listCustomMoments: (s) => s.moments.list(),
   createCustomMoment: (s) => s.moments.create({ name: "deadline", when: "A deadline is set." }),

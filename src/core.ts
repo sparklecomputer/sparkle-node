@@ -19,6 +19,11 @@ export interface ClientOptions {
    * `https://api.sparkle.ai/public/v1`.
    */
   baseUrl?: string | undefined;
+  /**
+   * The organization to use. Only a personal access token needs it, when you have several;
+   * `organizations.list()` finds the ID.
+   */
+  organizationId?: string | undefined;
   fetch?: Fetch;
   /**
    * How long one attempt may take, response body included; 60 seconds when absent. A request's own
@@ -96,12 +101,15 @@ const MAX_RETRY_AFTER_MS = 60_000;
 export class HttpClient {
   readonly maxRetries: number;
   readonly #baseUrl: string;
-  readonly #apiKey: string;
+  readonly #authHeaders: Readonly<Record<string, string>>;
   readonly #timeoutMs: number;
   readonly #fetch: Fetch;
 
   constructor(apiKey: string, options: ClientOptions) {
-    this.#apiKey = apiKey;
+    this.#authHeaders = {
+      "X-API-Key": apiKey,
+      ...(options.organizationId ? { "X-Organization-ID": options.organizationId } : {}),
+    };
     this.#baseUrl = (options.baseUrl || DEFAULT_BASE_URL).replace(/\/+$/, "");
     this.#timeoutMs = options.timeoutMs ?? 60_000;
     this.maxRetries = options.maxRetries ?? 2;
@@ -160,7 +168,7 @@ export class HttpClient {
     signal: AbortSignal
   ): Promise<Response> {
     const headers: Record<string, string> = {
-      "X-API-Key": this.#apiKey,
+      ...this.#authHeaders,
       Accept: "text/event-stream",
     };
     if (lastEventId !== undefined) headers["Last-Event-ID"] = lastEventId;
@@ -209,7 +217,7 @@ export class HttpClient {
   async #send(method: Method, template: string, input: RawInput = {}): Promise<unknown> {
     const url = this.#url(template, input);
     const headers: Record<string, string> = {
-      "X-API-Key": this.#apiKey,
+      ...this.#authHeaders,
       Accept: "application/json",
     };
     if (input.body !== undefined) headers["Content-Type"] = "application/json";

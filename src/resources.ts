@@ -31,6 +31,7 @@ import type {
   ListCustomMomentVersionsParams,
   ListParams,
   Moment,
+  Organization,
   OrganizationEvent,
   PlanOverview,
   ReplayedSkippedDeliveries,
@@ -617,6 +618,21 @@ export class Me {
   /** The credential in use, with its company and organization: a way to check that a key works. */
   get(options?: RequestOptions): Promise<AuthenticatedPrincipal> {
     return this.#client.request("get", "/me", { options });
+  }
+}
+
+export class Organizations {
+  readonly #client: HttpClient;
+
+  constructor(client: HttpClient) {
+    this.#client = client;
+  }
+
+  /**
+   * The organizations you can use, by name, all in one page. An API key gets the one it belongs to.
+   */
+  list(options?: RequestOptions): PagePromise<Organization> {
+    return this.#client.list("/organizations", undefined, undefined, options);
   }
 }
 
