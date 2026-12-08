@@ -277,7 +277,7 @@ export interface paths {
         };
         /**
          * List webhook deliveries
-         * @description Lists the webhook deliveries of the conversation's events, newest first, with cursor pagination: to the organization's subscriptions and to its own webhook, each named by its subscription and the host of its URL.
+         * @description Lists the deliveries of the conversation's events, newest first, with cursor pagination: to the organization's webhooks and http destinations, and to the conversation's own webhook. `subscription_id` is the webhook or destination each went to, and `url_host` the host of its URL; the rest of the URL and the headers are never shown.
          */
         get: operations["listConversationDeliveries"];
         put?: never;
@@ -337,7 +337,7 @@ export interface paths {
         };
         /**
          * Follow moments in real time
-         * @description Sends the conversation's moments as server-sent events, those already let go first, then conversation.ended once the ended conversation's last moment has gone. Each event's id resumes the stream after it when sent back as Last-Event-ID.
+         * @description Sends the conversation's moments as server-sent events, those already let go first, then conversation.ended once the ended conversation's last moment has gone. Each event's id resumes the stream after it when sent back as Last-Event-ID. The stream never carries the conversation's metadata, so you can relay it to a web page: moment.detected has no `data.conversation`, and conversation.ended's `data.conversation.metadata` is empty.
          */
         get: operations["openConversationStream"];
         put?: never;
@@ -366,6 +366,140 @@ export interface paths {
          * @description Stores a batch of turns. A turn sent again under the same id replaces it; only final turns reach the gate, the first time each is final, so repeating a batch is safe. Turns in a batch go to the gate in start order; batches go in the order they arrive.
          */
         post: operations["addConversationTurns"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/destinations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List destinations
+         * @description Lists the organization's destinations, webhooks included, newest first, with cursor pagination.
+         */
+        get: operations["listDestinations"];
+        put?: never;
+        /**
+         * Create a destination
+         * @description Creates an http destination: Sparkle sends a POST to its URL for each moment of the kinds you choose, in the JSON the other system expects. Nothing is sent until a moment matches; use `POST /destinations/{id}/test` to try it. A webhook, which sends signed events to your own backend, is created at `POST /webhooks`. Both count toward the plan's webhook endpoints.
+         *
+         *     Each request carries your headers and an `Idempotency-Key`, the delivery's ID, the same on every attempt: use it to drop repeats. Requests are not signed. Answer with a 2xx within 30 seconds. `slack` and `custom` try again after a 429, a 5xx or no answer: up to 5 attempts in 15 minutes. `zapier` and `n8n` try again after any other answer but a 410: up to 8 attempts in about 28 hours.
+         */
+        post: operations["createDestination"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/destinations/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get a destination
+         * @description Returns one destination, http or webhook.
+         */
+        get: operations["getDestination"];
+        /**
+         * Update a destination
+         * @description Updates an http destination. Send only the fields to change. `headers` replaces all of them, since their values can't be read back.
+         */
+        put: operations["updateDestination"];
+        post?: never;
+        /**
+         * Delete a destination
+         * @description Deletes an http destination, its headers and its deliveries. Pending deliveries are no longer sent.
+         */
+        delete: operations["deleteDestination"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/destinations/{id}/deliveries": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List a destination's deliveries
+         * @description Lists what an http destination was sent, newest first, with cursor pagination: each one's status, the JSON sent, the answer, and why it failed if it did.
+         */
+        get: operations["listDestinationDeliveries"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/destinations/{id}/deliveries/replay-skipped": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Replay a destination's skipped deliveries
+         * @description Sends what was skipped while Sparkle had the destination paused, oldest first, up to 500 per call; `has_more` says whether more are left. One already replayed is left out. A retry with the same `Idempotency-Key` answers the first call and replays nothing.
+         */
+        post: operations["replaySkippedDestinationDeliveries"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/destinations/{id}/deliveries/{deliveryId}/replay": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Replay a destination's delivery
+         * @description Sends a delivery again, to the destination's current URL, as a new delivery whose `replay_of` names the original. It sends the same JSON. When the original was never sent, as when a piece of metadata was missing, it uses the destination's current body. It is sent even while the destination is off. A retry with the same `Idempotency-Key` answers the first replay and sends nothing.
+         */
+        post: operations["replayDestinationDelivery"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/destinations/{id}/test": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Test a destination
+         * @description Sends a made-up moment to the destination now, switched on or not, and returns what it answered. On Slack, a message appears in the channel.
+         */
+        post: operations["testDestination"];
         delete?: never;
         options?: never;
         head?: never;
@@ -458,6 +592,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/moments/packs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List moment packs
+         * @description Lists the packs: sets of ready-made custom moments for one kind of call, enabled together. Each moment comes with the organization's own custom moment of its name once it has one. Every plan can list packs; each one's included_in_plan says whether yours can enable it. The meetings pack is on every plan, the others on Pro and above.
+         */
+        get: operations["listMomentPacks"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/moments/packs/{name}/enable": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Enable a moment pack
+         * @description Enables every moment of a pack at once. Each one the organization doesn't have yet becomes its own custom moment, live at once; calls already running pick it up within seconds. One it already has is left as it is, even when edited, draft or disabled. The answer lists both, and enabling a pack again changes nothing. The new custom moments count toward the plan's custom moments and the 25 an organization can have live: when they don't all fit, none is created and the error says how many are too many. The meetings pack is on every plan; the others need Pro or above, and are refused with plan.capability_required on Free.
+         */
+        post: operations["enableMomentPack"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/moments/templates": {
         parameters: {
             query?: never;
@@ -467,7 +641,7 @@ export interface paths {
         };
         /**
          * List custom moment templates
-         * @description Lists the ready-made custom moments, each with the organization's own custom moment of its name once it has one.
+         * @description Lists the ready-made custom moments, each with the organization's own custom moment of its name once it has one. Those of the meetings pack are on every plan, the others on Pro and above. When included_in_plan is false you get what it catches and an example line, and its wording comes empty.
          */
         get: operations["listCustomMomentTemplates"];
         put?: never;
@@ -489,7 +663,7 @@ export interface paths {
         put?: never;
         /**
          * Enable a template
-         * @description Creates the organization's own custom moment from a template, live at once. A template the organization already has a custom moment of is a conflict.
+         * @description Creates the organization's own custom moment from a template, live at once. A template the organization already has a custom moment of is a conflict. One your plan doesn't include is refused with plan.capability_required: upgrade, or write your own.
          */
         post: operations["enableCustomMomentTemplate"];
         delete?: never;
@@ -875,7 +1049,7 @@ export interface webhooks {
         put?: never;
         /**
          * Conversation ended
-         * @description Sent once an ended conversation's pending moments have all been let go: no `moment.detected` for it is emitted after this one. Deliveries are independent, though, and may arrive out of order: treat the conversation as complete once you hold `summary.moments_count` moments.
+         * @description Sent once an ended conversation's pending moments have all been let go: no `moment.detected` for it is emitted after this one. Deliveries are independent, though, and may arrive out of order: treat the conversation as complete once you hold `summary.moments_count` moments. A webhook that chose its `moment_kinds` adds up `summary.moments_by_kind` for those kinds instead. The conversation's stream sends this event too, with `data.conversation.metadata` empty.
          */
         post: operations["conversationEnded"];
         delete?: never;
@@ -895,7 +1069,7 @@ export interface webhooks {
         put?: never;
         /**
          * Moment detected
-         * @description Sent for every moment a conversation's gate lets go, the same event the conversation's stream (`GET /conversations/{id}/stream`) sends, with the same `id`. `data` is the moment as `GET /conversations/{id}/moments` lists it.
+         * @description Sent for every moment a conversation's gate lets go, the same event the conversation's stream (`GET /conversations/{id}/stream`) sends, with the same `id`. `data` is the moment as `GET /conversations/{id}/moments` lists it, with the call's title, metadata and dashboard page in `data.conversation`, which the conversation's stream leaves out.
          */
         post: operations["momentDetected"];
         delete?: never;
@@ -1293,6 +1467,8 @@ export interface components {
              * @description Delivery attempts made
              */
             attempt_count: number;
+            /** @description The JSON an http destination is sent, its placeholders filled in. Absent on a webhook's delivery, and while nothing could be sent */
+            body?: string;
             /**
              * Format: date-time
              * @description When it succeeded or failed for good
@@ -1328,7 +1504,7 @@ export interface components {
              * @description When the next attempt runs, if any
              */
             next_retry_at?: string;
-            /** @description The payload sent */
+            /** @description The event: what a webhook is sent, and what an http destination's body is filled from */
             payload: {
                 [key: string]: unknown;
             };
@@ -1635,6 +1811,8 @@ export interface components {
             metadata?: {
                 [key: string]: unknown;
             };
+            /** @description Receive moment.detected for these kinds of moment only: built-in kinds, such as decision, and your custom moments' names, live or not yet. Any other name is refused. Absent or empty, every kind is sent, custom moments you add later included. The other events are sent as events says. It needs moment.detected, or *, in events */
+            moment_kinds?: string[];
             /** @description HTTP or HTTPS URL that receives the events */
             url: string;
         };
@@ -1977,8 +2155,20 @@ export interface components {
             color: "violet" | "blue" | "teal" | "green" | "yellow" | "orange" | "red" | "pink" | "gray";
             /** @description The organization's custom moment of this name; null until it has one */
             custom_moment_id: string | null;
-            /** @description Lines it should and should not fire on */
+            /**
+             * @description What it catches, in one line
+             * @example The customer says the price is too high or wants it lower.
+             */
+            description: string;
+            /**
+             * @description A line it catches
+             * @example I can't get that past finance at this price.
+             */
+            example: string;
+            /** @description Lines it should and should not fire on; both lists are empty when included_in_plan is false */
             examples: components["schemas"]["MomentExamples"];
+            /** @description Whether the company's plan can enable it. Those of the meetings pack are on every plan; the others need Pro or above */
+            included_in_plan: boolean;
             /**
              * @description The display name the custom moment it creates starts with
              * @example Pricing objection
@@ -1986,7 +2176,7 @@ export interface components {
             label: string;
             /**
              * Format: double
-             * @description The classifier's probability a turn needs to fire it
+             * @description The classifier's probability a turn needs to fire it; 0 when included_in_plan is false
              */
             min_confidence: number;
             /**
@@ -1994,7 +2184,7 @@ export interface components {
              * @example pricing_objection
              */
             name: string;
-            /** @description When it does not fire */
+            /** @description When it does not fire; empty when included_in_plan is false */
             not_when: string;
             /**
              * @description That custom moment's status; null until it has one
@@ -2006,7 +2196,7 @@ export interface components {
              * @enum {string}
              */
             timing: "act" | "answer" | "ideas";
-            /** @description When it fires */
+            /** @description When it fires; empty when included_in_plan is false */
             when: string;
         };
         CustomMomentVersion: {
@@ -2071,6 +2261,87 @@ export interface components {
              * @enum {string}
              */
             object: "conversation";
+        };
+        Destination: {
+            /** @description The JSON it sends, with your placeholders; absent when it sends the standard moment.detected event */
+            body?: string;
+            /**
+             * Format: date-time
+             * @description When it was created
+             */
+            created_at: string;
+            /** @description Who created it */
+            created_by: string;
+            /**
+             * @description Whose moments it takes: test conversations' or live conversations'. Set at creation, never changed
+             * @enum {string}
+             */
+            environment: "test" | "live";
+            /** @description The events it takes; always moment.detected on http */
+            events: ("*" | "moment.detected" | "conversation.created" | "conversation.ended" | "conversation.deleted")[];
+            /**
+             * Format: date-time
+             * @description When its deliveries started failing with none succeeding since; absent while they succeed
+             */
+            failing_since?: string;
+            /** @description Names of the headers you added to each request. Their values are never shown */
+            header_names: string[];
+            /**
+             * @description Unique destination ID; a webhook's is its subscription ID
+             * @example whs_2jxsy8cc8v0348asy6t1
+             */
+            id: string;
+            /** @description Whether moments from transcripts you import are sent too; always true on a webhook. Calls from a connection, such as Zoom, are sent either way */
+            include_imports: boolean;
+            /** @description Whether it is on: false when switched off, or paused by Sparkle */
+            is_active: boolean;
+            /**
+             * @description webhook sends signed events to your backend, and is created and changed at /webhooks; http sends the moments you choose in the shape another system expects
+             * @enum {string}
+             */
+            kind: "webhook" | "http";
+            /**
+             * Format: double
+             * @description The lowest confidence a moment needs to be sent, 0 to 1; 0 sends every one
+             */
+            min_confidence: number;
+            /** @description The kinds of moment it takes, built-in kinds and custom moments' names. Empty, on a webhook only, is every kind */
+            moment_kinds: string[];
+            /**
+             * @description What you call it; empty on a webhook
+             * @example Sales alerts
+             */
+            name: string;
+            /** @description The organization */
+            organization_id: string;
+            /**
+             * Format: date-time
+             * @description When Sparkle paused it, after three days without a successful delivery while deliveries kept failing. Its moments are recorded as skipped deliveries until it is on again; absent unless paused
+             */
+            paused_at?: string;
+            /**
+             * @description The system an http destination sends to; absent on a webhook
+             * @enum {string}
+             */
+            preset?: "custom" | "slack" | "zapier" | "n8n";
+            /** @description The company */
+            tenant_id: string;
+            /**
+             * Format: date-time
+             * @description When it was last updated
+             */
+            updated_at: string;
+            /**
+             * @description Where it sends. On http only the scheme and host are shown, since whoever holds the whole URL can post to it
+             * @example https://hooks.slack.com/••••
+             */
+            url: string;
+        };
+        EnabledMomentPack: {
+            /** @description The custom moments it created, live now; empty when the organization had them all */
+            enabled: components["schemas"]["CustomMoment"][];
+            /** @description The pack's custom moments the organization already had, left as they were: one whose status is draft or disabled still isn't running */
+            kept: components["schemas"]["CustomMoment"][];
         };
         ErrorResponse: {
             /** @description Machine-readable error code */
@@ -2246,6 +2517,19 @@ export interface components {
             /** @description The ids your turns were sent with, of the turns the text was merged from */
             turn_ids: string[];
         };
+        MomentConversation: {
+            /** @description Your own data, as the conversation was created with */
+            metadata: {
+                [key: string]: unknown;
+            };
+            /** @description The conversation's title; empty when it was created without one */
+            title: string;
+            /**
+             * @description The conversation's page in the dashboard, for people signed in to your organization
+             * @example https://app.sparkle.ai/conversations/cnv_2jxsy8cc8v0348asy6t1?organization=org_2jxsy8cc8v0348asy6t1
+             */
+            url: string;
+        };
         MomentDefinitionRef: {
             /**
              * @description The custom moment's color when it detected the moment
@@ -2268,6 +2552,59 @@ export interface components {
              */
             version: number;
         };
+        MomentDetected: {
+            /**
+             * Format: double
+             * @description When that turn ended, in seconds from the conversation's started_at, as a turn's start and end are
+             */
+            at: number;
+            /** @description The classifier that read the turn */
+            classifier: string;
+            /**
+             * Format: double
+             * @description The classifier's probability for the moment, 0 to 1
+             */
+            confidence: number;
+            /** @description The call the moment is from, on webhooks, destinations and the organization's event stream. Absent on a conversation's own stream, which you may relay to a web page */
+            conversation?: components["schemas"]["MomentConversation"];
+            /**
+             * @description The conversation
+             * @example cnv_2jxsy8cc8v0348asy6t1
+             */
+            conversation_id: string;
+            /**
+             * Format: date-time
+             * @description When it was recorded
+             */
+            created_at: string;
+            /** @description The custom moment type it was detected as; null for a built-in kind */
+            definition: components["schemas"]["MomentDefinitionRef"] | null;
+            /**
+             * @description Unique moment ID
+             * @example mom_2jxsy8cc8v0348asy6t1
+             */
+            id: string;
+            /** @description What happened: a built-in kind, or the name of the custom moment it was detected as */
+            kind: string;
+            /**
+             * @description Always moment
+             * @enum {string}
+             */
+            object: "moment";
+            /**
+             * Format: int64
+             * @description How long after the turn ended the moment was let go, in conversation time
+             */
+            settled_ms: number;
+            /** @description Who said it */
+            speaker: components["schemas"]["MomentSpeaker"];
+            /** @description The turn that set it off, consecutive turns of one speaker merged */
+            text: string;
+            /** @description A short line saying what happened, after who said it: Dana · Ship the SSO fix by Friday. Null when no title was written in time */
+            title: string | null;
+            /** @description The ids your turns were sent with, of the turns the text was merged from */
+            turn_ids: string[];
+        };
         MomentDetectedEvent: {
             /**
              * Format: date-time
@@ -2275,7 +2612,7 @@ export interface components {
              */
             created_at: string;
             /** @description The moment */
-            data: components["schemas"]["Moment"];
+            data: components["schemas"]["MomentDetected"];
             /**
              * @description The event, the same on every retry and replay: use it to drop repeats
              * @example evt_2jxsy8cc8v0348asy6t1
@@ -2299,6 +2636,28 @@ export interface components {
             fire: string[];
             /** @description Lines it should not fire on */
             skip: string[];
+        };
+        MomentPack: {
+            /** @description What it catches, in one line */
+            description: string;
+            /** @description Whether the company's plan can enable it. The meetings pack is on every plan; the others need Pro or above */
+            included_in_plan: boolean;
+            /**
+             * @description Its display name
+             * @example Insurance
+             */
+            label: string;
+            /** @description The templates it enables, each with the organization's own custom moment of its name once it has one */
+            moments: components["schemas"]["CustomMomentTemplate"][];
+            /**
+             * @description The pack's key
+             * @example insurance
+             */
+            name: string;
+        };
+        MomentPacks: {
+            /** @description Every pack */
+            packs: components["schemas"]["MomentPack"][];
         };
         MomentSpeaker: {
             /** @description The speaker key the turn was sent with */
@@ -2333,6 +2692,10 @@ export interface components {
         };
         PageCustomMomentFireItem: {
             items: components["schemas"]["CustomMomentFireItem"][];
+            page_info: components["schemas"]["PageInfo"];
+        };
+        PageDestination: {
+            items: components["schemas"]["Destination"][];
             page_info: components["schemas"]["PageInfo"];
         };
         PageInfo: {
@@ -2397,6 +2760,8 @@ export interface components {
             custom_data_terms: boolean;
             /** @description Live minutes past the included ones are metered instead of refused */
             metered_overage: boolean;
+            /** @description Every ready-made custom moment can be enabled, on its own or in a pack. Without it, only the meetings pack and its moments can */
+            moment_packs: boolean;
             /** @description The model runs in the company's VPC or self-hosted */
             private_deployment: boolean;
             /** @description A custom moment's next version can run beside the live one before it is promoted */
@@ -2447,7 +2812,7 @@ export interface components {
             concurrent_imports: number;
             /**
              * Format: int64
-             * @description Test-key and dashboard conversations live at once, until each ends
+             * @description Test-key and dashboard conversations running at once; one that goes quiet stops counting after 15 minutes
              */
             concurrent_test_conversations: number;
             /**
@@ -2792,8 +3157,54 @@ export interface components {
             metadata?: {
                 [key: string]: unknown;
             };
+            /** @description Receive moment.detected for these kinds of moment only, in place of the current ones; [] goes back to every kind. Leave it out to keep them. A name you add must be a built-in kind or one of your custom moments. It needs moment.detected, or *, in events */
+            moment_kinds?: string[];
             /** @description New URL; changing it sends a webhook.ping */
             url?: string;
+        };
+        WebhookCreateDestinationRequest: {
+            /** @description The JSON to send, as text, up to 16 KB. Inside its text values, write placeholders such as {{moment.label}}, {{moment.title}}, {{moment.text}}, {{moment.speaker.name}}, {{conversation.title}}, {{conversation.url}} and {{conversation.metadata.lead_id}}. When a call doesn't have a piece of metadata you use, nothing is sent and the delivery says what was missing. Absent, it sends the standard moment.detected event, or on slack a ready-made message */
+            body?: string;
+            /**
+             * @description Whose moments it takes: test conversations' or live conversations'. It can't be changed later. With an API key it is the key's environment: leave it out, or name that one. Required without an API key, as with a personal access token
+             * @enum {string}
+             */
+            environment?: "test" | "live";
+            /** @description Headers to add to each request, such as Authorization, up to 20. Their values are stored encrypted and never shown again */
+            headers?: {
+                [key: string]: string;
+            };
+            /** @description Also send moments from transcripts you import, with POST /conversations/import or on the dashboard. Off by default, so importing old calls doesn't send a burst of old moments. Calls from a connection, such as Zoom, are always sent */
+            include_imports?: boolean;
+            /** @description Whether it starts switched on; true when absent */
+            is_active?: boolean;
+            /**
+             * @description http, which is also the default. webhook is refused: create webhooks with POST /webhooks
+             * @enum {string}
+             */
+            kind?: "webhook" | "http";
+            /**
+             * Format: double
+             * @description Send only moments at least this sure, 0 to 1; 0, the default, sends every one
+             */
+            min_confidence?: number;
+            /** @description The kinds of moment to send, at least one: built-in kinds, such as decision, and your custom moments' names, live or not yet. Any other name is refused */
+            moment_kinds: string[];
+            /**
+             * @description What you call it, up to 100 characters; the preset's name when absent
+             * @example Sales alerts
+             */
+            name?: string;
+            /**
+             * @description The system it sends to; custom when absent. It can't be changed later. slack sends a ready-made message unless you write your own body. slack and custom try again for about 15 minutes when a request fails, zapier and n8n for about a day
+             * @enum {string}
+             */
+            preset?: "custom" | "slack" | "zapier" | "n8n";
+            /**
+             * @description HTTPS URL that receives a POST for each matching moment. It is shown only in part afterwards
+             * @example https://hooks.slack.com/services/T000/B000/XXXX
+             */
+            url: string;
         };
         WebhookCreated: {
             /** @description Secret that signs the deliveries (HMAC-SHA256). Shown only here. */
@@ -2806,6 +3217,8 @@ export interface components {
              * @description Delivery attempts made
              */
             attempt_count: number;
+            /** @description The JSON an http destination is sent, its placeholders filled in. Absent on a webhook's delivery, and while nothing could be sent */
+            body?: string;
             /**
              * Format: date-time
              * @description When it succeeded or failed for good
@@ -2841,7 +3254,7 @@ export interface components {
              * @description When the next attempt runs, if any
              */
             next_retry_at?: string;
-            /** @description The payload sent */
+            /** @description The event: what a webhook is sent, and what an http destination's body is filled from */
             payload: {
                 [key: string]: unknown;
             };
@@ -2940,6 +3353,8 @@ export interface components {
             metadata?: {
                 [key: string]: unknown;
             };
+            /** @description The kinds of moment it receives moment.detected for, built-in kinds and custom moments' names; empty is every kind, custom moments added later included */
+            moment_kinds: string[];
             /** @description The organization */
             organization_id: string;
             /**
@@ -2956,6 +3371,29 @@ export interface components {
             updated_at: string;
             /** @description Where events are delivered */
             url: string;
+        };
+        WebhookUpdateDestinationRequest: {
+            /** @description The JSON to send, as text. Empty goes back to the standard moment.detected event, or on slack to the ready-made message. Deliveries already being retried keep the body they were first sent with */
+            body?: string;
+            /** @description The headers to add to each request, in place of all the current ones; {} removes them. Leave it out to keep them as they are, unless the url moves to another scheme, host or port: then enter them again, or send {} */
+            headers?: {
+                [key: string]: string;
+            };
+            /** @description Whether moments from transcripts you import are sent too. Calls from a connection, such as Zoom, are always sent */
+            include_imports?: boolean;
+            /** @description Switches it on or off. true on a paused destination turns it back on; its skipped deliveries stay skipped until replayed */
+            is_active?: boolean;
+            /**
+             * Format: double
+             * @description Send only moments at least this sure, 0 to 1; 0 sends every one
+             */
+            min_confidence?: number;
+            /** @description The kinds of moment to send, in place of the current ones. A name you add must be a built-in kind or one of your custom moments */
+            moment_kinds?: string[];
+            /** @description What you call it, up to 100 characters; empty goes back to the preset's name */
+            name?: string;
+            /** @description New HTTPS URL. When its scheme, host or port changes and the destination has headers, send headers too: the saved ones are never sent to another address */
+            url?: string;
         };
     };
     responses: never;
@@ -3788,6 +4226,324 @@ export interface operations {
             };
         };
     };
+    listDestinations: {
+        parameters: {
+            query?: {
+                /** @description Opaque pagination cursor, from the previous response's page_info.end_cursor. */
+                cursor?: string;
+                /** @description Items per page, up to 100; more is 100. Absent, or less than 1, is 10. */
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    Link?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PageDestination"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    createDestination: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Idempotency key that prevents processing a request twice. Use a unique UUID v4 per request. */
+                "Idempotency-Key": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WebhookCreateDestinationRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    Location?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Destination"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    getDestination: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Subscription ID; a destination's ID is one */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Destination"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    updateDestination: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Idempotency key that prevents processing a request twice. Use a unique UUID v4 per request. */
+                "Idempotency-Key": string;
+            };
+            path: {
+                /** @description Subscription ID; a destination's ID is one */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WebhookUpdateDestinationRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Destination"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    deleteDestination: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Subscription ID; a destination's ID is one */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    listDestinationDeliveries: {
+        parameters: {
+            query?: {
+                /** @description Opaque pagination cursor, from the previous response's page_info.end_cursor. */
+                cursor?: string;
+                /** @description Items per page, up to 100; more is 100. Absent, or less than 1, is 10. */
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                /** @description Subscription ID; a destination's ID is one */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    Link?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PageWebhookDelivery"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    replaySkippedDestinationDeliveries: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Idempotency key that prevents processing a request twice. Use a unique UUID v4 per request. */
+                "Idempotency-Key": string;
+            };
+            path: {
+                /** @description Subscription ID; a destination's ID is one */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Accepted */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WebhookReplaySkippedResult"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    replayDestinationDelivery: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Idempotency key that prevents processing a request twice. Use a unique UUID v4 per request. */
+                "Idempotency-Key": string;
+            };
+            path: {
+                /** @description Subscription ID; a destination's ID is one */
+                id: string;
+                /** @description Delivery ID */
+                deliveryId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Accepted */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WebhookDelivery"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    testDestination: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Idempotency key that prevents processing a request twice. Use a unique UUID v4 per request. */
+                "Idempotency-Key": string;
+            };
+            path: {
+                /** @description Subscription ID; a destination's ID is one */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TestWebhookResult"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     openEventStream: {
         parameters: {
             query?: never;
@@ -3964,6 +4720,70 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["CustomMomentEvaluation"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    listMomentPacks: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MomentPacks"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    enableMomentPack: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Idempotency key that prevents processing a request twice. Use a unique UUID v4 per request. */
+                "Idempotency-Key": string;
+            };
+            path: {
+                /** @description The pack's name */
+                name: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EnabledMomentPack"];
                 };
             };
             /** @description Error */
@@ -4502,7 +5322,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description Subscription ID */
+                /** @description Subscription ID; a destination's ID is one */
                 id: string;
             };
             cookie?: never;
@@ -4537,7 +5357,7 @@ export interface operations {
                 "Idempotency-Key": string;
             };
             path: {
-                /** @description Subscription ID */
+                /** @description Subscription ID; a destination's ID is one */
                 id: string;
             };
             cookie?: never;
@@ -4573,7 +5393,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description Subscription ID */
+                /** @description Subscription ID; a destination's ID is one */
                 id: string;
             };
             cookie?: never;
@@ -4608,7 +5428,7 @@ export interface operations {
             };
             header?: never;
             path: {
-                /** @description Subscription ID */
+                /** @description Subscription ID; a destination's ID is one */
                 id: string;
             };
             cookie?: never;
@@ -4644,7 +5464,7 @@ export interface operations {
                 "Idempotency-Key": string;
             };
             path: {
-                /** @description Subscription ID */
+                /** @description Subscription ID; a destination's ID is one */
                 id: string;
             };
             cookie?: never;
@@ -4679,7 +5499,7 @@ export interface operations {
                 "Idempotency-Key": string;
             };
             path: {
-                /** @description Subscription ID */
+                /** @description Subscription ID; a destination's ID is one */
                 id: string;
                 /** @description Delivery ID */
                 deliveryId: string;
@@ -4716,7 +5536,7 @@ export interface operations {
                 "Idempotency-Key": string;
             };
             path: {
-                /** @description Subscription ID */
+                /** @description Subscription ID; a destination's ID is one */
                 id: string;
             };
             cookie?: never;
@@ -4755,7 +5575,7 @@ export interface operations {
                 "Idempotency-Key": string;
             };
             path: {
-                /** @description Subscription ID */
+                /** @description Subscription ID; a destination's ID is one */
                 id: string;
             };
             cookie?: never;
@@ -4816,8 +5636,8 @@ export interface operations {
             };
         };
         responses: {
-            /** @description Retried, as a network or server failure is. */
-            429: {
+            /** @description Final failure, not retried: the delivery becomes `failed`. */
+            410: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -4830,21 +5650,21 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description Final failure, not retried: redirects are not followed, so the URL must answer itself. */
+            /** @description Retried, as any other failure is: redirects are not followed, so the URL must answer itself. */
             "3XX": {
                 headers: {
                     [name: string]: unknown;
                 };
                 content?: never;
             };
-            /** @description Final failure, not retried: the delivery becomes `failed`. */
+            /** @description Retried, as a network or server failure is. */
             "4XX": {
                 headers: {
                     [name: string]: unknown;
                 };
                 content?: never;
             };
-            /** @description Retried: up to 5 attempts, the first at once and the next after 1, 2, 4 and 8 minutes. Each attempt waits up to 30 seconds for the answer. After the fifth, the delivery becomes `failed`. A URL whose address is not on the public internet fails at once, wherever DNS points it. */
+            /** @description Retried: up to 8 attempts, the first at once and the next after 5 seconds, 5 minutes, 30 minutes, 2 hours, 5 hours, 10 hours and 10 hours. Each attempt waits up to 30 seconds for the answer. After the eighth, the delivery becomes `failed`. An event can arrive a day late: check its `created_at` before acting on a call that may be over. A URL whose address is not on the public internet fails at once, wherever DNS points it. */
             "5XX": {
                 headers: {
                     [name: string]: unknown;
@@ -4887,8 +5707,8 @@ export interface operations {
             };
         };
         responses: {
-            /** @description Retried, as a network or server failure is. */
-            429: {
+            /** @description Final failure, not retried: the delivery becomes `failed`. */
+            410: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -4901,21 +5721,21 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description Final failure, not retried: redirects are not followed, so the URL must answer itself. */
+            /** @description Retried, as any other failure is: redirects are not followed, so the URL must answer itself. */
             "3XX": {
                 headers: {
                     [name: string]: unknown;
                 };
                 content?: never;
             };
-            /** @description Final failure, not retried: the delivery becomes `failed`. */
+            /** @description Retried, as a network or server failure is. */
             "4XX": {
                 headers: {
                     [name: string]: unknown;
                 };
                 content?: never;
             };
-            /** @description Retried: up to 5 attempts, the first at once and the next after 1, 2, 4 and 8 minutes. Each attempt waits up to 30 seconds for the answer. After the fifth, the delivery becomes `failed`. A URL whose address is not on the public internet fails at once, wherever DNS points it. */
+            /** @description Retried: up to 8 attempts, the first at once and the next after 5 seconds, 5 minutes, 30 minutes, 2 hours, 5 hours, 10 hours and 10 hours. Each attempt waits up to 30 seconds for the answer. After the eighth, the delivery becomes `failed`. An event can arrive a day late: check its `created_at` before acting on a call that may be over. A URL whose address is not on the public internet fails at once, wherever DNS points it. */
             "5XX": {
                 headers: {
                     [name: string]: unknown;
@@ -4958,8 +5778,8 @@ export interface operations {
             };
         };
         responses: {
-            /** @description Retried, as a network or server failure is. */
-            429: {
+            /** @description Final failure, not retried: the delivery becomes `failed`. */
+            410: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -4972,21 +5792,21 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description Final failure, not retried: redirects are not followed, so the URL must answer itself. */
+            /** @description Retried, as any other failure is: redirects are not followed, so the URL must answer itself. */
             "3XX": {
                 headers: {
                     [name: string]: unknown;
                 };
                 content?: never;
             };
-            /** @description Final failure, not retried: the delivery becomes `failed`. */
+            /** @description Retried, as a network or server failure is. */
             "4XX": {
                 headers: {
                     [name: string]: unknown;
                 };
                 content?: never;
             };
-            /** @description Retried: up to 5 attempts, the first at once and the next after 1, 2, 4 and 8 minutes. Each attempt waits up to 30 seconds for the answer. After the fifth, the delivery becomes `failed`. A URL whose address is not on the public internet fails at once, wherever DNS points it. */
+            /** @description Retried: up to 8 attempts, the first at once and the next after 5 seconds, 5 minutes, 30 minutes, 2 hours, 5 hours, 10 hours and 10 hours. Each attempt waits up to 30 seconds for the answer. After the eighth, the delivery becomes `failed`. An event can arrive a day late: check its `created_at` before acting on a call that may be over. A URL whose address is not on the public internet fails at once, wherever DNS points it. */
             "5XX": {
                 headers: {
                     [name: string]: unknown;
@@ -5029,8 +5849,8 @@ export interface operations {
             };
         };
         responses: {
-            /** @description Retried, as a network or server failure is. */
-            429: {
+            /** @description Final failure, not retried: the delivery becomes `failed`. */
+            410: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -5043,21 +5863,21 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description Final failure, not retried: redirects are not followed, so the URL must answer itself. */
+            /** @description Retried, as any other failure is: redirects are not followed, so the URL must answer itself. */
             "3XX": {
                 headers: {
                     [name: string]: unknown;
                 };
                 content?: never;
             };
-            /** @description Final failure, not retried: the delivery becomes `failed`. */
+            /** @description Retried, as a network or server failure is. */
             "4XX": {
                 headers: {
                     [name: string]: unknown;
                 };
                 content?: never;
             };
-            /** @description Retried: up to 5 attempts, the first at once and the next after 1, 2, 4 and 8 minutes. Each attempt waits up to 30 seconds for the answer. After the fifth, the delivery becomes `failed`. A URL whose address is not on the public internet fails at once, wherever DNS points it. */
+            /** @description Retried: up to 8 attempts, the first at once and the next after 5 seconds, 5 minutes, 30 minutes, 2 hours, 5 hours, 10 hours and 10 hours. Each attempt waits up to 30 seconds for the answer. After the eighth, the delivery becomes `failed`. An event can arrive a day late: check its `created_at` before acting on a call that may be over. A URL whose address is not on the public internet fails at once, wherever DNS points it. */
             "5XX": {
                 headers: {
                     [name: string]: unknown;
@@ -5100,8 +5920,8 @@ export interface operations {
             };
         };
         responses: {
-            /** @description Retried, as a network or server failure is. */
-            429: {
+            /** @description Final failure, not retried: the delivery becomes `failed`. */
+            410: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -5114,21 +5934,21 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description Final failure, not retried: redirects are not followed, so the URL must answer itself. */
+            /** @description Retried, as any other failure is: redirects are not followed, so the URL must answer itself. */
             "3XX": {
                 headers: {
                     [name: string]: unknown;
                 };
                 content?: never;
             };
-            /** @description Final failure, not retried: the delivery becomes `failed`. */
+            /** @description Retried, as a network or server failure is. */
             "4XX": {
                 headers: {
                     [name: string]: unknown;
                 };
                 content?: never;
             };
-            /** @description Retried: up to 5 attempts, the first at once and the next after 1, 2, 4 and 8 minutes. Each attempt waits up to 30 seconds for the answer. After the fifth, the delivery becomes `failed`. A URL whose address is not on the public internet fails at once, wherever DNS points it. */
+            /** @description Retried: up to 8 attempts, the first at once and the next after 5 seconds, 5 minutes, 30 minutes, 2 hours, 5 hours, 10 hours and 10 hours. Each attempt waits up to 30 seconds for the answer. After the eighth, the delivery becomes `failed`. An event can arrive a day late: check its `created_at` before acting on a call that may be over. A URL whose address is not on the public internet fails at once, wherever DNS points it. */
             "5XX": {
                 headers: {
                     [name: string]: unknown;

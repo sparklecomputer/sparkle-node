@@ -610,6 +610,9 @@ components:
           description: Delivery attempts made
           format: int64
           type: integer
+        body:
+          description: The JSON an http destination is sent, its placeholders filled in. Absent on a webhook's delivery, and while nothing could be sent
+          type: string
         completed_at:
           description: When it succeeded or failed for good
           format: date-time
@@ -646,7 +649,7 @@ components:
           type: string
         payload:
           additionalProperties: {}
-          description: The payload sent
+          description: "The event: what a webhook is sent, and what an http destination's body is filled from"
           type: object
         replay_of:
           description: The delivery this one replays, while that delivery is kept
@@ -1127,6 +1130,11 @@ components:
           additionalProperties: {}
           description: Free-form data kept with the subscription
           type: object
+        moment_kinds:
+          description: "Receive moment.detected for these kinds of moment only: built-in kinds, such as decision, and your custom moments' names, live or not yet. Any other name is refused. Absent or empty, every kind is sent, custom moments you add later included. The other events are sent as events says. It needs moment.detected, or *, in events"
+          items:
+            type: string
+          type: array
         url:
           description: HTTP or HTTPS URL that receives the events
           type: string
@@ -1685,16 +1693,29 @@ components:
           type:
             - string
             - "null"
+        description:
+          description: What it catches, in one line
+          examples:
+            - The customer says the price is too high or wants it lower.
+          type: string
+        example:
+          description: A line it catches
+          examples:
+            - I can't get that past finance at this price.
+          type: string
         examples:
           $ref: "#/components/schemas/MomentExamples"
-          description: Lines it should and should not fire on
+          description: Lines it should and should not fire on; both lists are empty when included_in_plan is false
+        included_in_plan:
+          description: Whether the company's plan can enable it. Those of the meetings pack are on every plan; the others need Pro or above
+          type: boolean
         label:
           description: The display name the custom moment it creates starts with
           examples:
             - Pricing objection
           type: string
         min_confidence:
-          description: The classifier's probability a turn needs to fire it
+          description: The classifier's probability a turn needs to fire it; 0 when included_in_plan is false
           format: double
           type: number
         name:
@@ -1703,7 +1724,7 @@ components:
             - pricing_objection
           type: string
         not_when:
-          description: When it does not fire
+          description: When it does not fire; empty when included_in_plan is false
           type: string
         status:
           description: That custom moment's status; null until it has one
@@ -1723,12 +1744,15 @@ components:
             - ideas
           type: string
         when:
-          description: When it fires
+          description: When it fires; empty when included_in_plan is false
           type: string
       required:
         - name
         - label
         - color
+        - description
+        - example
+        - included_in_plan
         - when
         - not_when
         - examples
@@ -1833,6 +1857,138 @@ components:
         - id
         - object
         - deleted
+      type: object
+    Destination:
+      additionalProperties: false
+      properties:
+        body:
+          description: The JSON it sends, with your placeholders; absent when it sends the standard moment.detected event
+          type: string
+        created_at:
+          description: When it was created
+          format: date-time
+          type: string
+        created_by:
+          description: Who created it
+          type: string
+        environment:
+          description: "Whose moments it takes: test conversations' or live conversations'. Set at creation, never changed"
+          enum:
+            - test
+            - live
+          type: string
+        events:
+          description: The events it takes; always moment.detected on http
+          items:
+            enum:
+              - "*"
+              - moment.detected
+              - conversation.created
+              - conversation.ended
+              - conversation.deleted
+            type: string
+          type: array
+        failing_since:
+          description: When its deliveries started failing with none succeeding since; absent while they succeed
+          format: date-time
+          type: string
+        header_names:
+          description: Names of the headers you added to each request. Their values are never shown
+          items:
+            type: string
+          type: array
+        id:
+          description: Unique destination ID; a webhook's is its subscription ID
+          examples:
+            - whs_2jxsy8cc8v0348asy6t1
+          type: string
+        include_imports:
+          description: Whether moments from transcripts you import are sent too; always true on a webhook. Calls from a connection, such as Zoom, are sent either way
+          type: boolean
+        is_active:
+          description: "Whether it is on: false when switched off, or paused by Sparkle"
+          type: boolean
+        kind:
+          description: webhook sends signed events to your backend, and is created and changed at /webhooks; http sends the moments you choose in the shape another system expects
+          enum:
+            - webhook
+            - http
+          type: string
+        min_confidence:
+          description: The lowest confidence a moment needs to be sent, 0 to 1; 0 sends every one
+          format: double
+          type: number
+        moment_kinds:
+          description: The kinds of moment it takes, built-in kinds and custom moments' names. Empty, on a webhook only, is every kind
+          items:
+            type: string
+          type: array
+        name:
+          description: What you call it; empty on a webhook
+          examples:
+            - Sales alerts
+          type: string
+        organization_id:
+          description: The organization
+          type: string
+        paused_at:
+          description: When Sparkle paused it, after three days without a successful delivery while deliveries kept failing. Its moments are recorded as skipped deliveries until it is on again; absent unless paused
+          format: date-time
+          type: string
+        preset:
+          description: The system an http destination sends to; absent on a webhook
+          enum:
+            - custom
+            - slack
+            - zapier
+            - n8n
+          type: string
+        tenant_id:
+          description: The company
+          type: string
+        updated_at:
+          description: When it was last updated
+          format: date-time
+          type: string
+        url:
+          description: Where it sends. On http only the scheme and host are shown, since whoever holds the whole URL can post to it
+          examples:
+            - https://hooks.slack.com/••••
+          type: string
+      required:
+        - id
+        - tenant_id
+        - organization_id
+        - kind
+        - name
+        - environment
+        - url
+        - events
+        - moment_kinds
+        - min_confidence
+        - include_imports
+        - header_names
+        - is_active
+        - created_by
+        - created_at
+        - updated_at
+      type: object
+    EnabledMomentPack:
+      additionalProperties: false
+      properties:
+        enabled:
+          description: The custom moments it created, live now; empty when the organization had them all
+          items:
+            $ref: "#/components/schemas/CustomMoment"
+          type: array
+        kept:
+          description: "The pack's custom moments the organization already had, left as they were: one whose status is draft or disabled still isn't running"
+          items:
+            $ref: "#/components/schemas/CustomMoment"
+          type: array
+      required:
+        - enabled
+        - kept
       type: object
     ErrorResponse:
       additionalProperties: false
@@ -2123,6 +2279,26 @@ components:
         - definition
         - created_at
       type: object
+    MomentConversation:
+      additionalProperties: false
+      properties:
+        metadata:
+          additionalProperties: {}
+          description: Your own data, as the conversation was created with
+          type: object
+        title:
+          description: The conversation's title; empty when it was created without one
+          type: string
+        url:
+          description: The conversation's page in the dashboard, for people signed in to your organization
+          examples:
+            - https://app.sparkle.ai/conversations/cnv_2jxsy8cc8v0348asy6t1?organization=org_2jxsy8cc8v0348asy6t1
+          type: string
+      required:
+        - title
+        - metadata
+        - url
+      type: object
     MomentDefinitionRef:
       additionalProperties: false
       properties:
@@ -2159,6 +2335,86 @@ components:
         - label
         - color
       type: object
+    MomentDetected:
+      additionalProperties: false
+      properties:
+        at:
+          description: When that turn ended, in seconds from the conversation's started_at, as a turn's start and end are
+          format: double
+          type: number
+        classifier:
+          description: The classifier that read the turn
+          type: string
+        confidence:
+          description: The classifier's probability for the moment, 0 to 1
+          format: double
+          type: number
+        conversation:
+          $ref: "#/components/schemas/MomentConversation"
+          description: The call the moment is from, on webhooks, destinations and the organization's event stream. Absent on a conversation's own stream, which you may relay to a web page
+        conversation_id:
+          description: The conversation
+          examples:
+            - cnv_2jxsy8cc8v0348asy6t1
+          type: string
+        created_at:
+          description: When it was recorded
+          format: date-time
+          type: string
+        definition:
+          anyOf:
+            - $ref: "#/components/schemas/MomentDefinitionRef"
+            - type: "null"
+          description: The custom moment type it was detected as; null for a built-in kind
+        id:
+          description: Unique moment ID
+          examples:
+            - mom_2jxsy8cc8v0348asy6t1
+          type: string
+        kind:
+          description: "What happened: a built-in kind, or the name of the custom moment it was detected as"
+          type: string
+        object:
+          description: Always moment
+          enum:
+            - moment
+          type: string
+        settled_ms:
+          description: How long after the turn ended the moment was let go, in conversation time
+          format: int64
+          type: integer
+        speaker:
+          $ref: "#/components/schemas/MomentSpeaker"
+          description: Who said it
+        text:
+          description: The turn that set it off, consecutive turns of one speaker merged
+          type: string
+        title:
+          description: "A short line saying what happened, after who said it: Dana · Ship the SSO fix by Friday. Null when no title was written in time"
+          type:
+            - string
+            - "null"
+        turn_ids:
+          description: The ids your turns were sent with, of the turns the text was merged from
+          items:
+            type: string
+          type: array
+      required:
+        - id
+        - object
+        - conversation_id
+        - kind
+        - title
+        - text
+        - speaker
+        - at
+        - confidence
+        - turn_ids
+        - settled_ms
+        - classifier
+        - definition
+        - created_at
+      type: object
     MomentDetectedEvent:
       additionalProperties: false
       properties:
@@ -2167,7 +2423,7 @@ components:
           format: date-time
           type: string
         data:
-          $ref: "#/components/schemas/Moment"
+          $ref: "#/components/schemas/MomentDetected"
           description: The moment
         id:
           description: "The event, the same on every retry and replay: use it to drop repeats"
@@ -2211,6 +2467,48 @@ components:
       required:
         - fire
         - skip
+      type: object
+    MomentPack:
+      additionalProperties: false
+      properties:
+        description:
+          description: What it catches, in one line
+          type: string
+        included_in_plan:
+          description: Whether the company's plan can enable it. The meetings pack is on every plan; the others need Pro or above
+          type: boolean
+        label:
+          description: Its display name
+          examples:
+            - Insurance
+          type: string
+        moments:
+          description: The templates it enables, each with the organization's own custom moment of its name once it has one
+          items:
+            $ref: "#/components/schemas/CustomMomentTemplate"
+          type: array
+        name:
+          description: The pack's key
+          examples:
+            - insurance
+          type: string
+      required:
+        - name
+        - label
+        - description
+        - included_in_plan
+        - moments
+      type: object
+    MomentPacks:
+      additionalProperties: false
+      properties:
+        packs:
+          description: Every pack
+          items:
+            $ref: "#/components/schemas/MomentPack"
+          type: array
+      required:
+        - packs
       type: object
     MomentSpeaker:
       additionalProperties: false
@@ -2300,6 +2598,19 @@ components:
         items:
           items:
             $ref: "#/components/schemas/CustomMomentFireItem"
+          type: array
+        page_info:
+          $ref: "#/components/schemas/PageInfo"
+      required:
+        - items
+        - page_info
+      type: object
+    PageDestination:
+      additionalProperties: false
+      properties:
+        items:
+          items:
+            $ref: "#/components/schemas/Destination"
           type: array
         page_info:
           $ref: "#/components/schemas/PageInfo"
@@ -2437,6 +2748,9 @@ components:
         metered_overage:
           description: Live minutes past the included ones are metered instead of refused
           type: boolean
+        moment_packs:
+          description: Every ready-made custom moment can be enabled, on its own or in a pack. Without it, only the meetings pack and its moments can
+          type: boolean
         private_deployment:
           description: The model runs in the company's VPC or self-hosted
           type: boolean
@@ -2448,6 +2762,7 @@ components:
           type: boolean
       required:
         - shadow_mode
+        - moment_packs
         - metered_overage
         - sla
         - private_deployment
@@ -2489,7 +2804,7 @@ components:
           format: int64
           type: integer
         concurrent_test_conversations:
-          description: Test-key and dashboard conversations live at once, until each ends
+          description: Test-key and dashboard conversations running at once; one that goes quiet stops counting after 15 minutes
           format: int64
           type: integer
         custom_moments:
@@ -2950,9 +3265,76 @@ components:
           additionalProperties: {}
           description: Free-form data kept with the subscription
           type: object
+        moment_kinds:
+          description: Receive moment.detected for these kinds of moment only, in place of the current ones; [] goes back to every kind. Leave it out to keep them. A name you add must be a built-in kind or one of your custom moments. It needs moment.detected, or *, in events
+          items:
+            type: string
+          type: array
         url:
           description: New URL; changing it sends a webhook.ping
           type: string
+      type: object
+    WebhookCreateDestinationRequest:
+      additionalProperties: false
+      properties:
+        body:
+          description: The JSON to send, as text, up to 16 KB. Inside its text values, write placeholders such as {{moment.label}}, {{moment.title}}, {{moment.text}}, {{moment.speaker.name}}, {{conversation.title}}, {{conversation.url}} and {{conversation.metadata.lead_id}}. When a call doesn't have a piece of metadata you use, nothing is sent and the delivery says what was missing. Absent, it sends the standard moment.detected event, or on slack a ready-made message
+          type: string
+        environment:
+          description: "Whose moments it takes: test conversations' or live conversations'. It can't be changed later. With an API key it is the key's environment: leave it out, or name that one. Required without an API key, as with a personal access token"
+          enum:
+            - test
+            - live
+          type: string
+        headers:
+          additionalProperties:
+            type: string
+          description: Headers to add to each request, such as Authorization, up to 20. Their values are stored encrypted and never shown again
+          type: object
+        include_imports:
+          description: Also send moments from transcripts you import, with POST /conversations/import or on the dashboard. Off by default, so importing old calls doesn't send a burst of old moments. Calls from a connection, such as Zoom, are always sent
+          type: boolean
+        is_active:
+          description: Whether it starts switched on; true when absent
+          type: boolean
+        kind:
+          description: "http, which is also the default. webhook is refused: create webhooks with POST /webhooks"
+          enum:
+            - webhook
+            - http
+          type: string
+        min_confidence:
+          description: Send only moments at least this sure, 0 to 1; 0, the default, sends every one
+          format: double
+          maximum: 1
+          minimum: 0
+          type: number
+        moment_kinds:
+          description: "The kinds of moment to send, at least one: built-in kinds, such as decision, and your custom moments' names, live or not yet. Any other name is refused"
+          items:
+            type: string
+          type: array
+        name:
+          description: What you call it, up to 100 characters; the preset's name when absent
+          examples:
+            - Sales alerts
+          type: string
+        preset:
+          description: The system it sends to; custom when absent. It can't be changed later. slack sends a ready-made message unless you write your own body. slack and custom try again for about 15 minutes when a request fails, zapier and n8n for about a day
+          enum:
+            - custom
+            - slack
+            - zapier
+            - n8n
+          type: string
+        url:
+          description: HTTPS URL that receives a POST for each matching moment. It is shown only in part afterwards
+          examples:
+            - https://hooks.slack.com/services/T000/B000/XXXX
+          type: string
+      required:
+        - url
+        - moment_kinds
       type: object
     WebhookCreated:
       additionalProperties: false
@@ -2972,6 +3354,9 @@ components:
           description: Delivery attempts made
           format: int64
           type: integer
+        body:
+          description: The JSON an http destination is sent, its placeholders filled in. Absent on a webhook's delivery, and while nothing could be sent
+          type: string
         completed_at:
           description: When it succeeded or failed for good
           format: date-time
@@ -3008,7 +3393,7 @@ components:
           type: string
         payload:
           additionalProperties: {}
-          description: The payload sent
+          description: "The event: what a webhook is sent, and what an http destination's body is filled from"
           type: object
         replay_of:
           description: The delivery this one replays, while that delivery is kept
@@ -3154,6 +3539,11 @@ components:
           additionalProperties: {}
           description: Additional metadata
           type: object
+        moment_kinds:
+          description: The kinds of moment it receives moment.detected for, built-in kinds and custom moments' names; empty is every kind, custom moments added later included
+          items:
+            type: string
+          type: array
         organization_id:
           description: The organization
           type: string
@@ -3178,10 +3568,46 @@ components:
         - environment
         - url
         - events
+        - moment_kinds
         - is_active
         - created_by
         - created_at
         - updated_at
+      type: object
+    WebhookUpdateDestinationRequest:
+      additionalProperties: false
+      properties:
+        body:
+          description: The JSON to send, as text. Empty goes back to the standard moment.detected event, or on slack to the ready-made message. Deliveries already being retried keep the body they were first sent with
+          type: string
+        headers:
+          additionalProperties:
+            type: string
+          description: "The headers to add to each request, in place of all the current ones; {} removes them. Leave it out to keep them as they are, unless the url moves to another scheme, host or port: then enter them again, or send {}"
+          type: object
+        include_imports:
+          description: Whether moments from transcripts you import are sent too. Calls from a connection, such as Zoom, are always sent
+          type: boolean
+        is_active:
+          description: Switches it on or off. true on a paused destination turns it back on; its skipped deliveries stay skipped until replayed
+          type: boolean
+        min_confidence:
+          description: Send only moments at least this sure, 0 to 1; 0 sends every one
+          format: double
+          maximum: 1
+          minimum: 0
+          type: number
+        moment_kinds:
+          description: The kinds of moment to send, in place of the current ones. A name you add must be a built-in kind or one of your custom moments
+          items:
+            type: string
+          type: array
+        name:
+          description: What you call it, up to 100 characters; empty goes back to the preset's name
+          type: string
+        url:
+          description: "New HTTPS URL. When its scheme, host or port changes and the destination has headers, send headers too: the saved ones are never sent to another address"
+          type: string
       type: object
   securitySchemes:
     apiKey:
@@ -3833,7 +4259,7 @@ paths:
         - Conversations
   /conversations/{id}/deliveries:
     get:
-      description: "Lists the webhook deliveries of the conversation's events, newest first, with cursor pagination: to the organization's subscriptions and to its own webhook, each named by its subscription and the host of its URL."
+      description: "Lists the deliveries of the conversation's events, newest first, with cursor pagination: to the organization's webhooks and http destinations, and to the conversation's own webhook. `subscription_id` is the webhook or destination each went to, and `url_host` the host of its URL; the rest of the URL and the headers are never shown."
       operationId: listConversationDeliveries
       parameters:
         - description: Conversation ID
@@ -3971,7 +4397,7 @@ paths:
         - Conversations
   /conversations/{id}/stream:
     get:
-      description: Sends the conversation's moments as server-sent events, those already let go first, then conversation.ended once the ended conversation's last moment has gone. Each event's id resumes the stream after it when sent back as Last-Event-ID.
+      description: "Sends the conversation's moments as server-sent events, those already let go first, then conversation.ended once the ended conversation's last moment has gone. Each event's id resumes the stream after it when sent back as Last-Event-ID. The stream never carries the conversation's metadata, so you can relay it to a web page: moment.detected has no `data.conversation`, and conversation.ended's `data.conversation.metadata` is empty."
       operationId: openConversationStream
       parameters:
         - description: Conversation ID
@@ -4116,6 +4542,360 @@ paths:
       summary: Add turns
       tags:
         - Conversations
+  /destinations:
+    get:
+      description: Lists the organization's destinations, webhooks included, newest first, with cursor pagination.
+      operationId: listDestinations
+      parameters:
+        - description: Opaque pagination cursor, from the previous response's page_info.end_cursor.
+          explode: false
+          in: query
+          name: cursor
+          schema:
+            description: Opaque pagination cursor, from the previous response's page_info.end_cursor.
+            type: string
+        - description: Items per page, up to 100; more is 100. Absent, or less than 1, is 10.
+          explode: false
+          in: query
+          name: limit
+          schema:
+            description: Items per page, up to 100; more is 100. Absent, or less than 1, is 10.
+            format: int64
+            type: integer
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PageDestination"
+          description: OK
+          headers:
+            Link:
+              schema:
+                description: Pagination links (RFC 8288)
+                type: string
+        default:
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Error
+      summary: List destinations
+      tags:
+        - Destinations
+    post:
+      description: |-
+        Creates an http destination: Sparkle sends a POST to its URL for each moment of the kinds you choose, in the JSON the other system expects. Nothing is sent until a moment matches; use `POST /destinations/{id}/test` to try it. A webhook, which sends signed events to your own backend, is created at `POST /webhooks`. Both count toward the plan's webhook endpoints.
+
+        Each request carries your headers and an `Idempotency-Key`, the delivery's ID, the same on every attempt: use it to drop repeats. Requests are not signed. Answer with a 2xx within 30 seconds. `slack` and `custom` try again after a 429, a 5xx or no answer: up to 5 attempts in 15 minutes. `zapier` and `n8n` try again after any other answer but a 410: up to 8 attempts in about 28 hours.
+      operationId: createDestination
+      parameters:
+        - description: Idempotency key that prevents processing a request twice. Use a unique UUID v4 per request.
+          in: header
+          name: Idempotency-Key
+          required: true
+          schema:
+            description: Idempotency key that prevents processing a request twice. Use a unique UUID v4 per request.
+            maxLength: 255
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/WebhookCreateDestinationRequest"
+        required: true
+      responses:
+        "201":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Destination"
+          description: Created
+          headers:
+            Location:
+              schema:
+                description: Path of the created destination
+                type: string
+        default:
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Error
+      summary: Create a destination
+      tags:
+        - Destinations
+  /destinations/{id}:
+    delete:
+      description: Deletes an http destination, its headers and its deliveries. Pending deliveries are no longer sent.
+      operationId: deleteDestination
+      parameters:
+        - description: Subscription ID; a destination's ID is one
+          in: path
+          name: id
+          required: true
+          schema:
+            description: Subscription ID; a destination's ID is one
+            examples:
+              - whs_abc123
+            type: string
+      responses:
+        "204":
+          description: No Content
+        default:
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Error
+      summary: Delete a destination
+      tags:
+        - Destinations
+    get:
+      description: Returns one destination, http or webhook.
+      operationId: getDestination
+      parameters:
+        - description: Subscription ID; a destination's ID is one
+          in: path
+          name: id
+          required: true
+          schema:
+            description: Subscription ID; a destination's ID is one
+            examples:
+              - whs_abc123
+            type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Destination"
+          description: OK
+        default:
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Error
+      summary: Get a destination
+      tags:
+        - Destinations
+    put:
+      description: Updates an http destination. Send only the fields to change. `headers` replaces all of them, since their values can't be read back.
+      operationId: updateDestination
+      parameters:
+        - description: Idempotency key that prevents processing a request twice. Use a unique UUID v4 per request.
+          in: header
+          name: Idempotency-Key
+          required: true
+          schema:
+            description: Idempotency key that prevents processing a request twice. Use a unique UUID v4 per request.
+            maxLength: 255
+            type: string
+        - description: Subscription ID; a destination's ID is one
+          in: path
+          name: id
+          required: true
+          schema:
+            description: Subscription ID; a destination's ID is one
+            examples:
+              - whs_abc123
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/WebhookUpdateDestinationRequest"
+        required: true
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Destination"
+          description: OK
+        default:
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Error
+      summary: Update a destination
+      tags:
+        - Destinations
+  /destinations/{id}/deliveries:
+    get:
+      description: "Lists what an http destination was sent, newest first, with cursor pagination: each one's status, the JSON sent, the answer, and why it failed if it did."
+      operationId: listDestinationDeliveries
+      parameters:
+        - description: Subscription ID; a destination's ID is one
+          in: path
+          name: id
+          required: true
+          schema:
+            description: Subscription ID; a destination's ID is one
+            examples:
+              - whs_abc123
+            type: string
+        - description: Opaque pagination cursor, from the previous response's page_info.end_cursor.
+          explode: false
+          in: query
+          name: cursor
+          schema:
+            description: Opaque pagination cursor, from the previous response's page_info.end_cursor.
+            type: string
+        - description: Items per page, up to 100; more is 100. Absent, or less than 1, is 10.
+          explode: false
+          in: query
+          name: limit
+          schema:
+            description: Items per page, up to 100; more is 100. Absent, or less than 1, is 10.
+            format: int64
+            type: integer
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PageWebhookDelivery"
+          description: OK
+          headers:
+            Link:
+              schema:
+                description: Pagination links (RFC 8288)
+                type: string
+        default:
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Error
+      summary: List a destination's deliveries
+      tags:
+        - Destinations
+  /destinations/{id}/deliveries/replay-skipped:
+    post:
+      description: Sends what was skipped while Sparkle had the destination paused, oldest first, up to 500 per call; `has_more` says whether more are left. One already replayed is left out. A retry with the same `Idempotency-Key` answers the first call and replays nothing.
+      operationId: replaySkippedDestinationDeliveries
+      parameters:
+        - description: Idempotency key that prevents processing a request twice. Use a unique UUID v4 per request.
+          in: header
+          name: Idempotency-Key
+          required: true
+          schema:
+            description: Idempotency key that prevents processing a request twice. Use a unique UUID v4 per request.
+            maxLength: 255
+            type: string
+        - description: Subscription ID; a destination's ID is one
+          in: path
+          name: id
+          required: true
+          schema:
+            description: Subscription ID; a destination's ID is one
+            examples:
+              - whs_abc123
+            type: string
+      responses:
+        "202":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WebhookReplaySkippedResult"
+          description: Accepted
+        default:
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Error
+      summary: Replay a destination's skipped deliveries
+      tags:
+        - Destinations
+  /destinations/{id}/deliveries/{deliveryId}/replay:
+    post:
+      description: Sends a delivery again, to the destination's current URL, as a new delivery whose `replay_of` names the original. It sends the same JSON. When the original was never sent, as when a piece of metadata was missing, it uses the destination's current body. It is sent even while the destination is off. A retry with the same `Idempotency-Key` answers the first replay and sends nothing.
+      operationId: replayDestinationDelivery
+      parameters:
+        - description: Idempotency key that prevents processing a request twice. Use a unique UUID v4 per request.
+          in: header
+          name: Idempotency-Key
+          required: true
+          schema:
+            description: Idempotency key that prevents processing a request twice. Use a unique UUID v4 per request.
+            maxLength: 255
+            type: string
+        - description: Subscription ID; a destination's ID is one
+          in: path
+          name: id
+          required: true
+          schema:
+            description: Subscription ID; a destination's ID is one
+            examples:
+              - whs_abc123
+            type: string
+        - description: Delivery ID
+          in: path
+          name: deliveryId
+          required: true
+          schema:
+            description: Delivery ID
+            examples:
+              - whd_abc123
+            type: string
+      responses:
+        "202":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WebhookDelivery"
+          description: Accepted
+        default:
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Error
+      summary: Replay a destination's delivery
+      tags:
+        - Destinations
+  /destinations/{id}/test:
+    post:
+      description: Sends a made-up moment to the destination now, switched on or not, and returns what it answered. On Slack, a message appears in the channel.
+      operationId: testDestination
+      parameters:
+        - description: Idempotency key that prevents processing a request twice. Use a unique UUID v4 per request.
+          in: header
+          name: Idempotency-Key
+          required: true
+          schema:
+            description: Idempotency key that prevents processing a request twice. Use a unique UUID v4 per request.
+            maxLength: 255
+            type: string
+        - description: Subscription ID; a destination's ID is one
+          in: path
+          name: id
+          required: true
+          schema:
+            description: Subscription ID; a destination's ID is one
+            examples:
+              - whs_abc123
+            type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TestWebhookResult"
+          description: OK
+        default:
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Error
+      summary: Test a destination
+      tags:
+        - Destinations
   /events/stream:
     get:
       description: |-
@@ -4333,9 +5113,67 @@ paths:
       summary: Evaluate an unsaved custom moment
       tags:
         - Custom moments
+  /moments/packs:
+    get:
+      description: "Lists the packs: sets of ready-made custom moments for one kind of call, enabled together. Each moment comes with the organization's own custom moment of its name once it has one. Every plan can list packs; each one's included_in_plan says whether yours can enable it. The meetings pack is on every plan, the others on Pro and above."
+      operationId: listMomentPacks
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MomentPacks"
+          description: OK
+        default:
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Error
+      summary: List moment packs
+      tags:
+        - Custom moments
+  /moments/packs/{name}/enable:
+    post:
+      description: "Enables every moment of a pack at once. Each one the organization doesn't have yet becomes its own custom moment, live at once; calls already running pick it up within seconds. One it already has is left as it is, even when edited, draft or disabled. The answer lists both, and enabling a pack again changes nothing. The new custom moments count toward the plan's custom moments and the 25 an organization can have live: when they don't all fit, none is created and the error says how many are too many. The meetings pack is on every plan; the others need Pro or above, and are refused with plan.capability_required on Free."
+      operationId: enableMomentPack
+      parameters:
+        - description: Idempotency key that prevents processing a request twice. Use a unique UUID v4 per request.
+          in: header
+          name: Idempotency-Key
+          required: true
+          schema:
+            description: Idempotency key that prevents processing a request twice. Use a unique UUID v4 per request.
+            maxLength: 255
+            type: string
+        - description: The pack's name
+          in: path
+          name: name
+          required: true
+          schema:
+            description: The pack's name
+            examples:
+              - insurance
+            type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EnabledMomentPack"
+          description: OK
+        default:
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Error
+      summary: Enable a moment pack
+      tags:
+        - Custom moments
   /moments/templates:
     get:
-      description: Lists the ready-made custom moments, each with the organization's own custom moment of its name once it has one.
+      description: Lists the ready-made custom moments, each with the organization's own custom moment of its name once it has one. Those of the meetings pack are on every plan, the others on Pro and above. When included_in_plan is false you get what it catches and an example line, and its wording comes empty.
       operationId: listCustomMomentTemplates
       responses:
         "200":
@@ -4357,7 +5195,7 @@ paths:
         - Custom moments
   /moments/templates/{key}/enable:
     post:
-      description: Creates the organization's own custom moment from a template, live at once. A template the organization already has a custom moment of is a conflict.
+      description: "Creates the organization's own custom moment from a template, live at once. A template the organization already has a custom moment of is a conflict. One your plan doesn't include is refused with plan.capability_required: upgrade, or write your own."
       operationId: enableCustomMomentTemplate
       parameters:
         - description: Idempotency key that prevents processing a request twice. Use a unique UUID v4 per request.
@@ -4903,12 +5741,12 @@ paths:
       description: Deletes a webhook subscription. Pending deliveries are no longer sent.
       operationId: deleteWebhookSubscription
       parameters:
-        - description: Subscription ID
+        - description: Subscription ID; a destination's ID is one
           in: path
           name: id
           required: true
           schema:
-            description: Subscription ID
+            description: Subscription ID; a destination's ID is one
             examples:
               - whs_abc123
             type: string
@@ -4928,12 +5766,12 @@ paths:
       description: Returns one webhook subscription.
       operationId: getWebhookSubscription
       parameters:
-        - description: Subscription ID
+        - description: Subscription ID; a destination's ID is one
           in: path
           name: id
           required: true
           schema:
-            description: Subscription ID
+            description: Subscription ID; a destination's ID is one
             examples:
               - whs_abc123
             type: string
@@ -4965,12 +5803,12 @@ paths:
             description: Idempotency key that prevents processing a request twice. Use a unique UUID v4 per request.
             maxLength: 255
             type: string
-        - description: Subscription ID
+        - description: Subscription ID; a destination's ID is one
           in: path
           name: id
           required: true
           schema:
-            description: Subscription ID
+            description: Subscription ID; a destination's ID is one
             examples:
               - whs_abc123
             type: string
@@ -5001,12 +5839,12 @@ paths:
       description: "Lists one subscription's deliveries, newest first, with cursor pagination: each one's status, attempts, and the status code and duration of its last attempt."
       operationId: listWebhookDeliveries
       parameters:
-        - description: Subscription ID
+        - description: Subscription ID; a destination's ID is one
           in: path
           name: id
           required: true
           schema:
-            description: Subscription ID
+            description: Subscription ID; a destination's ID is one
             examples:
               - whs_abc123
             type: string
@@ -5059,12 +5897,12 @@ paths:
             description: Idempotency key that prevents processing a request twice. Use a unique UUID v4 per request.
             maxLength: 255
             type: string
-        - description: Subscription ID
+        - description: Subscription ID; a destination's ID is one
           in: path
           name: id
           required: true
           schema:
-            description: Subscription ID
+            description: Subscription ID; a destination's ID is one
             examples:
               - whs_abc123
             type: string
@@ -5097,12 +5935,12 @@ paths:
             description: Idempotency key that prevents processing a request twice. Use a unique UUID v4 per request.
             maxLength: 255
             type: string
-        - description: Subscription ID
+        - description: Subscription ID; a destination's ID is one
           in: path
           name: id
           required: true
           schema:
-            description: Subscription ID
+            description: Subscription ID; a destination's ID is one
             examples:
               - whs_abc123
             type: string
@@ -5144,12 +5982,12 @@ paths:
             description: Idempotency key that prevents processing a request twice. Use a unique UUID v4 per request.
             maxLength: 255
             type: string
-        - description: Subscription ID
+        - description: Subscription ID; a destination's ID is one
           in: path
           name: id
           required: true
           schema:
-            description: Subscription ID
+            description: Subscription ID; a destination's ID is one
             examples:
               - whs_abc123
             type: string
@@ -5187,12 +6025,12 @@ paths:
             description: Idempotency key that prevents processing a request twice. Use a unique UUID v4 per request.
             maxLength: 255
             type: string
-        - description: Subscription ID
+        - description: Subscription ID; a destination's ID is one
           in: path
           name: id
           required: true
           schema:
-            description: Subscription ID
+            description: Subscription ID; a destination's ID is one
             examples:
               - whs_abc123
             type: string
@@ -5226,6 +6064,8 @@ tags:
     name: Conversations
   - description: "Your own moment types, written in plain English: define one, evaluate it on a transcript, then make it live beside the built-in kinds"
     name: Custom moments
+  - description: "Where your moments go without a server in between: Slack, Zapier, n8n, or any API that takes a JSON request"
+    name: Destinations
   - description: "The development stream: the events of every test conversation in the organization"
     name: Events
   - description: The organizations your API key or personal access token can use
@@ -5278,13 +6118,13 @@ webhooks:
         2XX:
           description: Delivered. The response is kept on the delivery, up to 10 KB.
         3XX:
-          description: "Final failure, not retried: redirects are not followed, so the URL must answer itself."
-        "429":
-          description: Retried, as a network or server failure is.
-        4XX:
+          description: "Retried, as any other failure is: redirects are not followed, so the URL must answer itself."
+        "410":
           description: "Final failure, not retried: the delivery becomes `failed`."
+        4XX:
+          description: Retried, as a network or server failure is.
         5XX:
-          description: "Retried: up to 5 attempts, the first at once and the next after 1, 2, 4 and 8 minutes. Each attempt waits up to 30 seconds for the answer. After the fifth, the delivery becomes `failed`. A URL whose address is not on the public internet fails at once, wherever DNS points it."
+          description: "Retried: up to 8 attempts, the first at once and the next after 5 seconds, 5 minutes, 30 minutes, 2 hours, 5 hours, 10 hours and 10 hours. Each attempt waits up to 30 seconds for the answer. After the eighth, the delivery becomes `failed`. An event can arrive a day late: check its `created_at` before acting on a call that may be over. A URL whose address is not on the public internet fails at once, wherever DNS points it."
       summary: Conversation created
       tags:
         - Webhook events
@@ -5329,19 +6169,19 @@ webhooks:
         2XX:
           description: Delivered. The response is kept on the delivery, up to 10 KB.
         3XX:
-          description: "Final failure, not retried: redirects are not followed, so the URL must answer itself."
-        "429":
-          description: Retried, as a network or server failure is.
-        4XX:
+          description: "Retried, as any other failure is: redirects are not followed, so the URL must answer itself."
+        "410":
           description: "Final failure, not retried: the delivery becomes `failed`."
+        4XX:
+          description: Retried, as a network or server failure is.
         5XX:
-          description: "Retried: up to 5 attempts, the first at once and the next after 1, 2, 4 and 8 minutes. Each attempt waits up to 30 seconds for the answer. After the fifth, the delivery becomes `failed`. A URL whose address is not on the public internet fails at once, wherever DNS points it."
+          description: "Retried: up to 8 attempts, the first at once and the next after 5 seconds, 5 minutes, 30 minutes, 2 hours, 5 hours, 10 hours and 10 hours. Each attempt waits up to 30 seconds for the answer. After the eighth, the delivery becomes `failed`. An event can arrive a day late: check its `created_at` before acting on a call that may be over. A URL whose address is not on the public internet fails at once, wherever DNS points it."
       summary: Conversation deleted
       tags:
         - Webhook events
   conversation.ended:
     post:
-      description: "Sent once an ended conversation's pending moments have all been let go: no `moment.detected` for it is emitted after this one. Deliveries are independent, though, and may arrive out of order: treat the conversation as complete once you hold `summary.moments_count` moments."
+      description: "Sent once an ended conversation's pending moments have all been let go: no `moment.detected` for it is emitted after this one. Deliveries are independent, though, and may arrive out of order: treat the conversation as complete once you hold `summary.moments_count` moments. A webhook that chose its `moment_kinds` adds up `summary.moments_by_kind` for those kinds instead. The conversation's stream sends this event too, with `data.conversation.metadata` empty."
       operationId: conversationEnded
       parameters:
         - description: The event delivered.
@@ -5380,19 +6220,19 @@ webhooks:
         2XX:
           description: Delivered. The response is kept on the delivery, up to 10 KB.
         3XX:
-          description: "Final failure, not retried: redirects are not followed, so the URL must answer itself."
-        "429":
-          description: Retried, as a network or server failure is.
-        4XX:
+          description: "Retried, as any other failure is: redirects are not followed, so the URL must answer itself."
+        "410":
           description: "Final failure, not retried: the delivery becomes `failed`."
+        4XX:
+          description: Retried, as a network or server failure is.
         5XX:
-          description: "Retried: up to 5 attempts, the first at once and the next after 1, 2, 4 and 8 minutes. Each attempt waits up to 30 seconds for the answer. After the fifth, the delivery becomes `failed`. A URL whose address is not on the public internet fails at once, wherever DNS points it."
+          description: "Retried: up to 8 attempts, the first at once and the next after 5 seconds, 5 minutes, 30 minutes, 2 hours, 5 hours, 10 hours and 10 hours. Each attempt waits up to 30 seconds for the answer. After the eighth, the delivery becomes `failed`. An event can arrive a day late: check its `created_at` before acting on a call that may be over. A URL whose address is not on the public internet fails at once, wherever DNS points it."
       summary: Conversation ended
       tags:
         - Webhook events
   moment.detected:
     post:
-      description: Sent for every moment a conversation's gate lets go, the same event the conversation's stream (`GET /conversations/{id}/stream`) sends, with the same `id`. `data` is the moment as `GET /conversations/{id}/moments` lists it.
+      description: Sent for every moment a conversation's gate lets go, the same event the conversation's stream (`GET /conversations/{id}/stream`) sends, with the same `id`. `data` is the moment as `GET /conversations/{id}/moments` lists it, with the call's title, metadata and dashboard page in `data.conversation`, which the conversation's stream leaves out.
       operationId: momentDetected
       parameters:
         - description: The event delivered.
@@ -5431,13 +6271,13 @@ webhooks:
         2XX:
           description: Delivered. The response is kept on the delivery, up to 10 KB.
         3XX:
-          description: "Final failure, not retried: redirects are not followed, so the URL must answer itself."
-        "429":
-          description: Retried, as a network or server failure is.
-        4XX:
+          description: "Retried, as any other failure is: redirects are not followed, so the URL must answer itself."
+        "410":
           description: "Final failure, not retried: the delivery becomes `failed`."
+        4XX:
+          description: Retried, as a network or server failure is.
         5XX:
-          description: "Retried: up to 5 attempts, the first at once and the next after 1, 2, 4 and 8 minutes. Each attempt waits up to 30 seconds for the answer. After the fifth, the delivery becomes `failed`. A URL whose address is not on the public internet fails at once, wherever DNS points it."
+          description: "Retried: up to 8 attempts, the first at once and the next after 5 seconds, 5 minutes, 30 minutes, 2 hours, 5 hours, 10 hours and 10 hours. Each attempt waits up to 30 seconds for the answer. After the eighth, the delivery becomes `failed`. An event can arrive a day late: check its `created_at` before acting on a call that may be over. A URL whose address is not on the public internet fails at once, wherever DNS points it."
       summary: Moment detected
       tags:
         - Webhook events
@@ -5482,13 +6322,13 @@ webhooks:
         2XX:
           description: Delivered. The response is kept on the delivery, up to 10 KB.
         3XX:
-          description: "Final failure, not retried: redirects are not followed, so the URL must answer itself."
-        "429":
-          description: Retried, as a network or server failure is.
-        4XX:
+          description: "Retried, as any other failure is: redirects are not followed, so the URL must answer itself."
+        "410":
           description: "Final failure, not retried: the delivery becomes `failed`."
+        4XX:
+          description: Retried, as a network or server failure is.
         5XX:
-          description: "Retried: up to 5 attempts, the first at once and the next after 1, 2, 4 and 8 minutes. Each attempt waits up to 30 seconds for the answer. After the fifth, the delivery becomes `failed`. A URL whose address is not on the public internet fails at once, wherever DNS points it."
+          description: "Retried: up to 8 attempts, the first at once and the next after 5 seconds, 5 minutes, 30 minutes, 2 hours, 5 hours, 10 hours and 10 hours. Each attempt waits up to 30 seconds for the answer. After the eighth, the delivery becomes `failed`. An event can arrive a day late: check its `created_at` before acting on a call that may be over. A URL whose address is not on the public internet fails at once, wherever DNS points it."
       summary: Ping
       tags:
         - Webhook events

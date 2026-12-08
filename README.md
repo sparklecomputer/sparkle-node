@@ -198,6 +198,23 @@ app.post("/hooks/sparkle", express.raw({ type: "application/json" }), async (req
 
 An event can arrive more than once, retried or replayed: drop an `event.id` you already handled.
 
+A webhook for every conversation gets every moment unless you choose the kinds. The other events in
+`events` still arrive:
+
+```ts
+const { webhook, secret } = await sparkle.webhooks.create({
+  url: "https://yourapp.com/hooks/sparkle",
+  events: ["moment.detected", "conversation.ended"],
+  moment_kinds: ["decision", "pricing_objection"], // built-in kinds and your custom moments' names
+});
+// secret signs its deliveries. It is shown only here, so store it. To get every moment again:
+await sparkle.webhooks.update(webhook.id, { moment_kinds: [] });
+```
+
+Events can arrive out of order. After `conversation.ended`, you have the whole conversation once you
+hold `summary.moments_count` moments. If you chose kinds, add up `summary.moments_by_kind` for those
+kinds instead.
+
 ## Capture audio in the browser
 
 `@sparklecomputer/sdk/browser` streams the microphone, and optionally a meeting in another tab, to a
@@ -242,66 +259,106 @@ waits out a source still held by a dropped connection for about 35 seconds, and 
 
 | `type`                 | `data`                                                            |
 | ---------------------- | ----------------------------------------------------------------- |
-| `moment.detected`      | The moment                                                        |
+| `moment.detected`      | The moment, with `conversation: { title, metadata, url }`         |
 | `conversation.created` | The conversation                                                  |
 | `conversation.ended`   | `{ conversation, summary, reason }`, with `summary.moments_count` |
 | `conversation.deleted` | `{ id, object: "conversation", deleted: true }`                   |
 | `webhook.ping`         | `{}`                                                              |
+
+A conversation's own stream, which you may relay to a web page, leaves your metadata out: there,
+`moment.detected` has no `data.conversation`, and the conversation in `conversation.ended` has an empty
+`metadata`. Webhooks and `sparkle.events.stream` carry both.
+
+`data.conversation.url` opens the conversation in Sparkle, for people signed in to your organization.
 
 `sparkle.events.stream` yields an `OrganizationEvent`: one of these, or `{ type: "stream.reset" }`,
 which has no `id` or `data`.
 
 ## Resources
 
-| Call                                                     | API                                                  |
-| -------------------------------------------------------- | ---------------------------------------------------- |
-| `conversations.create(params)`                           | `POST /conversations`                                |
-| `conversations.import(params)`                           | `POST /conversations/import`                         |
-| `conversations.get(id)`                                  | `GET /conversations/{id}`                            |
-| `conversations.list(params?)`                            | `GET /conversations`                                 |
-| `conversations.end(id)`                                  | `POST /conversations/{id}/end`                       |
-| `conversations.delete(id)`                               | `DELETE /conversations/{id}`                         |
-| `conversations.stream(id, { signal, lastEventId })`      | `GET /conversations/{id}/stream`                     |
-| `conversations.relay(id, request)`                       | `GET /conversations/{id}/stream`, as a `Response`    |
-| `conversations.sendBot(id, params)`                      | `POST /conversations/{id}/bot`                       |
-| `conversations.deliveries.list(id, params?)`             | `GET /conversations/{id}/deliveries`                 |
-| `conversations.turns.send(id, turns)`                    | `POST /conversations/{id}/turns`, 500 per request    |
-| `conversations.turns.list(id, params?)`                  | `GET /conversations/{id}/turns`                      |
-| `conversations.moments.list(id, params?)`                | `GET /conversations/{id}/moments`                    |
-| `conversations.audio.createSession(id, params)`          | `POST /conversations/{id}/audio-sessions`            |
-| `events.stream({ signal, lastEventId })`                 | `GET /events/stream`, every test conversation        |
-| `moments.create(params)`                                 | `POST /moments`                                      |
-| `moments.get(id)` / `update(id, params)` / `delete(id)`  | `/moments/{id}`                                      |
-| `moments.list(params?)`                                  | `GET /moments`                                       |
-| `moments.evaluate(params)`                               | `POST /moments/evaluate`                             |
-| `moments.evaluate(id, params)`                           | `POST /moments/{id}/evaluate`                        |
-| `moments.versions.list(id, { since? })`                  | `GET /moments/{id}/versions`                         |
-| `moments.versions.shadow(id, n)` / `promote(id, n)`      | `POST /moments/{id}/versions/{n}/…`                  |
-| `moments.versions.stopShadow(id, n)`                     | `DELETE /moments/{id}/versions/{n}/shadow`           |
-| `moments.fires.list(id, { since?, version?, … })`        | `GET /moments/{id}/fires`                            |
-| `moments.templates.list()` / `enable(name)`              | `/moments/templates`                                 |
-| `connections.create(params)`                             | `POST /connections`                                  |
-| `connections.get(id)` / `update(id, …)` / `delete(id)`   | `/connections/{id}`                                  |
-| `connections.list(params?)`                              | `GET /connections`                                   |
-| `connections.rotateUrl(id)`                              | `POST /connections/{id}/rotate-url`                  |
-| `connections.test(id)`                                   | `POST /connections/{id}/test`                        |
-| `connections.events.list(id)`                            | `GET /connections/{id}/events`                       |
-| `connections.payloads.list(id)`                          | `GET /connections/{id}/payloads`                     |
-| `connections.payloads.rerun(id, payloadId)`              | `POST /connections/{id}/payloads/{payload_id}/rerun` |
-| `webhooks.create(params)`                                | `POST /webhooks`                                     |
-| `webhooks.get(id)` / `update(id, params)` / `delete(id)` | `/webhooks/{id}`                                     |
-| `webhooks.list(params?)`                                 | `GET /webhooks`                                      |
-| `webhooks.rotateSecret(id, { expires_in? })`             | `POST /webhooks/{id}/rotate-secret`                  |
-| `webhooks.deliveries.list(webhookId, params?)`           | `GET /webhooks/{id}/deliveries`                      |
-| `webhooks.deliveries.replay(webhookId, deliveryId)`      | `POST /webhooks/{id}/deliveries/{deliveryId}/replay` |
-| `webhooks.deliveries.replaySkipped(webhookId)`           | `POST /webhooks/{id}/deliveries/replay-skipped`      |
-| `webhooks.test(id)`                                      | `POST /webhooks/{id}/test`                           |
-| `me.get()`                                               | `GET /me`                                            |
-| `organizations.list()`                                   | `GET /organizations`                                 |
-| `plan.get()`                                             | `GET /plan`                                          |
+| Call                                                     | API                                                      |
+| -------------------------------------------------------- | -------------------------------------------------------- |
+| `conversations.create(params)`                           | `POST /conversations`                                    |
+| `conversations.import(params)`                           | `POST /conversations/import`                             |
+| `conversations.get(id)`                                  | `GET /conversations/{id}`                                |
+| `conversations.list(params?)`                            | `GET /conversations`                                     |
+| `conversations.end(id)`                                  | `POST /conversations/{id}/end`                           |
+| `conversations.delete(id)`                               | `DELETE /conversations/{id}`                             |
+| `conversations.stream(id, { signal, lastEventId })`      | `GET /conversations/{id}/stream`                         |
+| `conversations.relay(id, request)`                       | `GET /conversations/{id}/stream`, as a `Response`        |
+| `conversations.sendBot(id, params)`                      | `POST /conversations/{id}/bot`                           |
+| `conversations.deliveries.list(id, params?)`             | `GET /conversations/{id}/deliveries`                     |
+| `conversations.turns.send(id, turns)`                    | `POST /conversations/{id}/turns`, 500 per request        |
+| `conversations.turns.list(id, params?)`                  | `GET /conversations/{id}/turns`                          |
+| `conversations.moments.list(id, params?)`                | `GET /conversations/{id}/moments`                        |
+| `conversations.audio.createSession(id, params)`          | `POST /conversations/{id}/audio-sessions`                |
+| `events.stream({ signal, lastEventId })`                 | `GET /events/stream`, every test conversation            |
+| `moments.create(params)`                                 | `POST /moments`                                          |
+| `moments.get(id)` / `update(id, params)` / `delete(id)`  | `/moments/{id}`                                          |
+| `moments.list(params?)`                                  | `GET /moments`                                           |
+| `moments.evaluate(params)`                               | `POST /moments/evaluate`                                 |
+| `moments.evaluate(id, params)`                           | `POST /moments/{id}/evaluate`                            |
+| `moments.versions.list(id, { since? })`                  | `GET /moments/{id}/versions`                             |
+| `moments.versions.shadow(id, n)` / `promote(id, n)`      | `POST /moments/{id}/versions/{n}/…`                      |
+| `moments.versions.stopShadow(id, n)`                     | `DELETE /moments/{id}/versions/{n}/shadow`               |
+| `moments.fires.list(id, { since?, version?, … })`        | `GET /moments/{id}/fires`                                |
+| `moments.templates.list()` / `enable(name)`              | `/moments/templates`                                     |
+| `moments.packs.list()` / `enable(name)`                  | `/moments/packs`                                         |
+| `connections.create(params)`                             | `POST /connections`                                      |
+| `connections.get(id)` / `update(id, …)` / `delete(id)`   | `/connections/{id}`                                      |
+| `connections.list(params?)`                              | `GET /connections`                                       |
+| `connections.rotateUrl(id)`                              | `POST /connections/{id}/rotate-url`                      |
+| `connections.test(id)`                                   | `POST /connections/{id}/test`                            |
+| `connections.events.list(id)`                            | `GET /connections/{id}/events`                           |
+| `connections.payloads.list(id)`                          | `GET /connections/{id}/payloads`                         |
+| `connections.payloads.rerun(id, payloadId)`              | `POST /connections/{id}/payloads/{payload_id}/rerun`     |
+| `webhooks.create(params)`                                | `POST /webhooks`                                         |
+| `webhooks.get(id)` / `update(id, params)` / `delete(id)` | `/webhooks/{id}`                                         |
+| `webhooks.list(params?)`                                 | `GET /webhooks`                                          |
+| `webhooks.rotateSecret(id, { expires_in? })`             | `POST /webhooks/{id}/rotate-secret`                      |
+| `webhooks.deliveries.list(webhookId, params?)`           | `GET /webhooks/{id}/deliveries`                          |
+| `webhooks.deliveries.replay(webhookId, deliveryId)`      | `POST /webhooks/{id}/deliveries/{deliveryId}/replay`     |
+| `webhooks.deliveries.replaySkipped(webhookId)`           | `POST /webhooks/{id}/deliveries/replay-skipped`          |
+| `webhooks.test(id)`                                      | `POST /webhooks/{id}/test`                               |
+| `destinations.create(params)`                            | `POST /destinations`                                     |
+| `destinations.get(id)` / `update(id, …)` / `delete(id)`  | `/destinations/{id}`                                     |
+| `destinations.list(params?)`                             | `GET /destinations`, webhooks included                   |
+| `destinations.test(id)`                                  | `POST /destinations/{id}/test`                           |
+| `destinations.deliveries.list(id, params?)`              | `GET /destinations/{id}/deliveries`                      |
+| `destinations.deliveries.replay(id, deliveryId)`         | `POST /destinations/{id}/deliveries/{deliveryId}/replay` |
+| `destinations.deliveries.replaySkipped(id)`              | `POST /destinations/{id}/deliveries/replay-skipped`      |
+| `me.get()`                                               | `GET /me`                                                |
+| `organizations.list()`                                   | `GET /organizations`                                     |
+| `plan.get()`                                             | `GET /plan`                                              |
 
 Every method but `stream` and `relay` takes a last `{ idempotencyKey?, signal?, timeoutMs? }` argument;
 `timeoutMs` is how long each attempt of that call may take, in place of the client's.
+
+## Destinations
+
+A destination sends the moments you choose straight to Slack, Zapier, n8n or any API that takes JSON,
+with no server of yours in between:
+
+```ts
+const destination = await sparkle.destinations.create({
+  preset: "slack", // or zapier, n8n, custom
+  url: "https://hooks.slack.com/services/…",
+  moment_kinds: ["decision", "pricing_objection"], // built-in kinds and your custom moments' names
+  min_confidence: 0.8,
+  body: JSON.stringify({ text: "{{moment.title}} (lead {{conversation.metadata.lead_id}})" }),
+});
+
+const result = await sparkle.destinations.test(destination.id); // sends a made-up moment now
+console.log(result.success);
+```
+
+Leave out `body` to send a ready-made message on Slack, and the `moment.detected` event elsewhere. A
+destination created with a test key takes the moments of test conversations, and with a live key those
+of live ones; with a personal access token, pass `environment`. When a call has no `lead_id` in its metadata, nothing is sent, and
+`sparkle.destinations.deliveries.list(destination.id)` says what was missing.
+
+Requests to a destination are not signed. To receive events on your own server, use a
+[webhook](#4-verify-a-webhook).
 
 ## Custom moments
 
@@ -341,7 +398,20 @@ await sparkle.moments.update(moment.id, { status: "live" });
 ```
 
 A ready-made one skips both steps: `sparkle.moments.templates.list()` shows them, and
-`sparkle.moments.templates.enable("pricing_objection")` creates it live.
+`sparkle.moments.templates.enable("risk_or_blocker")` creates it live. The ones in the meetings pack
+are on every plan, and the others need a paid one. When `included_in_plan` is false, you see its
+`description` and an `example` line, its wording comes empty, and enabling it is refused.
+
+A pack enables the ready-made ones for one kind of call together. Those you already have stay as they
+are:
+
+```ts
+const { packs } = await sparkle.moments.packs.list();
+console.log(packs.filter((pack) => pack.included_in_plan).map((pack) => pack.name));
+
+const { enabled, kept } = await sparkle.moments.packs.enable("meetings");
+// enabled: created and live. kept: yours already; a draft or disabled one still isn't running.
+```
 
 **Shadow version 2.** Changing the wording, timing or bar makes a new version while the live one
 keeps running. Run version 2 in shadow beside it: its moments are kept for the comparison and

@@ -15,6 +15,7 @@ import type {
   CreateConnectionParams,
   CreateConversationParams,
   CreateCustomMomentParams,
+  CreateDestinationParams,
   CreatedConnection,
   CreatedConversation,
   CreateWebhookParams,
@@ -23,6 +24,10 @@ import type {
   CustomMomentFire,
   CustomMomentTemplate,
   CustomMomentVersions,
+  Destination,
+  DestinationDelivery,
+  DestinationTestResult,
+  EnabledMomentPack,
   EvaluateCustomMomentDraftParams,
   EvaluateCustomMomentParams,
   ImportConversationParams,
@@ -31,6 +36,7 @@ import type {
   ListCustomMomentVersionsParams,
   ListParams,
   Moment,
+  MomentPackList,
   Organization,
   OrganizationEvent,
   PlanOverview,
@@ -42,6 +48,7 @@ import type {
   TurnInput,
   UpdateConnectionParams,
   UpdateCustomMomentParams,
+  UpdateDestinationParams,
   UpdateWebhookParams,
   WebhookCreated,
   WebhookDelivery,
@@ -123,6 +130,9 @@ export class Conversations {
    *   if (event.type === "moment.detected") console.log(event.data.kind, event.data.text);
    * }
    * ```
+   *
+   * It leaves your metadata out, since a web page may read it through `relay`: `moment.detected` has no
+   * `data.conversation`, and the conversation in `conversation.ended` has an empty `metadata`.
    */
   stream(id: string, options: StreamOptions = {}): EventStream {
     return new EventStream(
@@ -264,8 +274,8 @@ export class ConversationDeliveries {
   }
 
   /**
-   * The webhook deliveries of the conversation's events, newest first: to the organization's
-   * subscriptions and to the conversation's own webhook.
+   * The deliveries of the conversation's events, newest first: to the organization's webhooks and
+   * destinations and to the conversation's own webhook.
    */
   list(
     id: string,
@@ -313,6 +323,7 @@ export class Events {
 /** Custom moments: moment types written in plain English. */
 export class Moments {
   readonly templates: MomentTemplates;
+  readonly packs: MomentPacks;
   readonly versions: MomentVersions;
   readonly fires: MomentFires;
   readonly #client: HttpClient;
@@ -320,6 +331,7 @@ export class Moments {
   constructor(client: HttpClient) {
     this.#client = client;
     this.templates = new MomentTemplates(client);
+    this.packs = new MomentPacks(client);
     this.versions = new MomentVersions(client);
     this.fires = new MomentFires(client);
   }
@@ -477,15 +489,52 @@ export class MomentTemplates {
     this.#client = client;
   }
 
-  /** The ready-made custom moments, each with the organization's own once it has one. */
+  /**
+   * The ready-made custom moments, each with the organization's own once it has one. When
+   * `included_in_plan` is false, read `description` and `example`: its wording (`when`, `not_when` and
+   * `examples`) comes empty.
+   */
   list(options?: RequestOptions): Promise<CustomMomentTemplate[]> {
     return this.#client.request("get", "/moments/templates", { options });
   }
 
-  /** Creates the organization's custom moment from a template, live at once. */
+  /**
+   * Creates the organization's custom moment from a template, live at once. One your plan doesn't
+   * include is refused with `plan.capability_required`.
+   */
   enable(name: string, options?: RequestOptions): Promise<CustomMoment> {
     return this.#client.request("post", "/moments/templates/{key}/enable", {
       path: { key: name },
+      options,
+    });
+  }
+}
+
+/** Sets of ready-made custom moments, each for one kind of call. */
+export class MomentPacks {
+  readonly #client: HttpClient;
+
+  constructor(client: HttpClient) {
+    this.#client = client;
+  }
+
+  /**
+   * Every pack, in `packs`, each moment with the organization's own once it has one. A pack's
+   * `included_in_plan` says whether your plan can enable it.
+   */
+  list(options?: RequestOptions): Promise<MomentPackList> {
+    return this.#client.request("get", "/moments/packs", { options });
+  }
+
+  /**
+   * Creates the pack's custom moments, live at once, in `enabled`. Those the organization already has
+   * are left as they are, in `kept`: a draft or disabled one still isn't running. When the new ones
+   * don't all fit your limits, none is created. The meetings pack is on every plan; the others need a
+   * paid one, and are refused with `plan.capability_required` without it.
+   */
+  enable(name: string, options?: RequestOptions): Promise<EnabledMomentPack> {
+    return this.#client.request("post", "/moments/packs/{name}/enable", {
+      path: { name },
       options,
     });
   }
@@ -658,7 +707,10 @@ export class Webhooks {
     this.deliveries = new WebhookDeliveries(client);
   }
 
-  /** Subscribes a URL and sends it a webhook.ping. The signing `secret` is shown only here. */
+  /**
+   * Subscribes a URL and sends it a webhook.ping. The signing `secret` is shown only here. With
+   * `moment_kinds` it gets only those kinds of moment; left out or `[]`, every one.
+   */
   create(params: CreateWebhookParams, options?: RequestOptions): Promise<WebhookCreated> {
     return this.#client.request("post", "/webhooks", { body: params, options });
   }
@@ -672,7 +724,10 @@ export class Webhooks {
     return this.#client.list("/webhooks", undefined, params, options);
   }
 
-  /** Send only the fields to change; a new URL gets a webhook.ping. */
+  /**
+   * Send only the fields to change; a new URL gets a webhook.ping. `moment_kinds: []` goes back to
+   * every moment.
+   */
   update(
     id: string,
     params: UpdateWebhookParams,
@@ -750,6 +805,123 @@ export class WebhookDeliveries {
   replaySkipped(webhookId: string, options?: RequestOptions): Promise<ReplayedSkippedDeliveries> {
     return this.#client.request("post", "/webhooks/{id}/deliveries/replay-skipped", {
       path: { id: webhookId },
+      options,
+    });
+  }
+}
+
+/**
+ * Where moments go without a server of yours in between: Slack, Zapier, n8n, or any API that takes a
+ * JSON request. Webhooks are listed here too, and created and changed with `webhooks`.
+ */
+export class Destinations {
+  readonly deliveries: DestinationDeliveries;
+  readonly #client: HttpClient;
+
+  constructor(client: HttpClient) {
+    this.#client = client;
+    this.deliveries = new DestinationDeliveries(client);
+  }
+
+  /**
+   * Sends each moment of the kinds in `moment_kinds` to a URL, as the JSON in `body`. Nothing is sent
+   * until a moment matches; `test` tries it now. The whole URL and the headers' values are never shown
+   * again.
+   */
+  create(params: CreateDestinationParams, options?: RequestOptions): Promise<Destination> {
+    return this.#client.request("post", "/destinations", { body: params, options });
+  }
+
+  /** An http destination or a webhook. */
+  get(id: string, options?: RequestOptions): Promise<Destination> {
+    return this.#client.request("get", "/destinations/{id}", { path: { id }, options });
+  }
+
+  /** Newest first, webhooks included. */
+  list(params?: ListParams, options?: RequestOptions): PagePromise<Destination> {
+    return this.#client.list("/destinations", undefined, params, options);
+  }
+
+  /**
+   * Send only the fields to change; `headers` replaces all of them. Change a webhook with
+   * `webhooks.update`.
+   */
+  update(
+    id: string,
+    params: UpdateDestinationParams,
+    options?: RequestOptions
+  ): Promise<Destination> {
+    return this.#client.request("put", "/destinations/{id}", {
+      path: { id },
+      body: params,
+      options,
+    });
+  }
+
+  /** Deletes its deliveries too. Delete a webhook with `webhooks.delete`. */
+  delete(id: string, options?: RequestOptions): Promise<void> {
+    return this.#client.request("delete", "/destinations/{id}", { path: { id }, options });
+  }
+
+  /**
+   * Sends a made-up moment now, even while the destination is off, and resolves with what the URL
+   * answered. On Slack, a message appears in the channel. A failed delivery resolves too, with
+   * `success: false`.
+   */
+  test(id: string, options?: RequestOptions): Promise<DestinationTestResult> {
+    return this.#client.request("post", "/destinations/{id}/test", { path: { id }, options });
+  }
+}
+
+export class DestinationDeliveries {
+  readonly #client: HttpClient;
+
+  constructor(client: HttpClient) {
+    this.#client = client;
+  }
+
+  /** What an http destination was sent, newest first. */
+  list(
+    destinationId: string,
+    params?: ListParams,
+    options?: RequestOptions
+  ): PagePromise<DestinationDelivery> {
+    return this.#client.list(
+      "/destinations/{id}/deliveries",
+      { id: destinationId },
+      params,
+      options
+    );
+  }
+
+  /**
+   * Sends a delivery's JSON again, to the destination's current URL, as a new delivery whose
+   * `replay_of` names the original. One that was never sent, as when a call lacked a piece of metadata,
+   * is written from the destination's current `body`: fix that first.
+   */
+  replay(
+    destinationId: string,
+    deliveryId: string,
+    options?: RequestOptions
+  ): Promise<DestinationDelivery> {
+    return this.#client.request("post", "/destinations/{id}/deliveries/{deliveryId}/replay", {
+      path: { id: destinationId, deliveryId },
+      options,
+    });
+  }
+
+  /**
+   * Replays, oldest first, up to 500 of the deliveries skipped while the destination was paused, each
+   * as a new delivery whose `replay_of` names it. Call again while `has_more`; a skipped delivery
+   * already replayed is left out. Each is sent even while the destination is paused: fix what made it
+   * fail and switch it back on first.
+   */
+  replaySkipped(
+    destinationId: string,
+    options?: RequestOptions
+  ): Promise<ReplayedSkippedDeliveries> {
+    return this.#client.request("post", "/destinations/{id}/deliveries/replay-skipped", {
+      path: { id: destinationId },
       options,
     });
   }

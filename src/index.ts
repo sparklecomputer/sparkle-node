@@ -2,6 +2,7 @@ import { HttpClient, type ClientOptions } from "./core.js";
 import {
   Connections,
   Conversations,
+  Destinations,
   Events,
   Me,
   Moments,
@@ -31,6 +32,8 @@ export class Sparkle {
   /** Transcript vendors that send every call to a URL of their own. */
   readonly connections: Connections;
   readonly webhooks: Webhooks;
+  /** Slack, Zapier, n8n or any API that takes JSON, sent the moments you choose. */
+  readonly destinations: Destinations;
   readonly me: Me;
   readonly organizations: Organizations;
   readonly plan: Plan;
@@ -53,6 +56,7 @@ export class Sparkle {
     this.moments = new Moments(client);
     this.connections = new Connections(client);
     this.webhooks = new Webhooks(client);
+    this.destinations = new Destinations(client);
     this.me = new Me(client);
     this.organizations = new Organizations(client);
     this.plan = new Plan(client);

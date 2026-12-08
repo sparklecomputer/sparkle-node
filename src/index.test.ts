@@ -278,6 +278,28 @@ describe("custom moment versions and evaluation", () => {
   });
 });
 
+describe("a webhook's moment kinds", () => {
+  it("chooses them, and sends an empty list to go back to every moment", async () => {
+    const webhook = { id: "whs_1", moment_kinds: ["decision"] };
+    const { fetch, sent } = mockFetch(
+      json(201, { webhook, secret: "whsec_1" }),
+      json(200, { ...webhook, moment_kinds: [] })
+    );
+    const sparkle = new Sparkle("spk_test_key", { fetch });
+
+    const created = await sparkle.webhooks.create({
+      url: "https://example.com/hooks/sparkle",
+      events: ["moment.detected"],
+      moment_kinds: ["decision"],
+    });
+    const updated = await sparkle.webhooks.update("whs_1", { moment_kinds: [] });
+
+    expect([created.webhook.moment_kinds, updated.moment_kinds]).toEqual([["decision"], []]);
+    expect(sent[0]?.body).toMatchObject({ moment_kinds: ["decision"] });
+    expect(sent[1]?.body).toEqual({ moment_kinds: [] });
+  });
+});
+
 describe("webhook secret rotation", () => {
   it("rotates with the overlap it is given, under an idempotency key, and returns the new secret", async () => {
     const { fetch, sent } = mockFetch(json(200, { secret: "whsec_new" }));
@@ -313,5 +335,39 @@ describe("replaying skipped webhook deliveries", () => {
     const keys = sent.map((r) => r.headers.get("Idempotency-Key"));
     expect(keys[0]).toBeTruthy();
     expect(keys[0]).not.toBe(keys[1]);
+  });
+});
+
+describe("destinations", () => {
+  it("creates one with its body as written, and walks every page of the list", async () => {
+    const slack = {
+      id: "whs_1",
+      kind: "http",
+      preset: "slack",
+      url: "https://hooks.slack.com/••••",
+    };
+    const { fetch, sent } = mockFetch(
+      json(201, slack),
+      json(200, { items: [slack], page_info: pageInfo("c2") }),
+      json(200, { items: [{ id: "whs_2", kind: "webhook" }], page_info: pageInfo(null) })
+    );
+    const sparkle = new Sparkle("spk_test_key", { fetch });
+    const params = {
+      preset: "slack" as const,
+      url: "https://hooks.slack.com/services/T000/B000/XXXX",
+      moment_kinds: ["decision"],
+      body: '{"text": "{{moment.title}} ({{conversation.metadata.lead_id}})"}',
+    };
+
+    const created = await sparkle.destinations.create(params);
+    const listed = await Array.fromAsync(sparkle.destinations.list({ limit: 1 }));
+
+    expect(created.url).toBe(slack.url);
+    expect(sent[0]?.body).toEqual(params);
+    expect(listed.map((d) => [d.id, d.kind])).toEqual([
+      ["whs_1", "http"],
+      ["whs_2", "webhook"],
+    ]);
+    expect(sent[2]?.url).toBe("https://api.sparkle.ai/public/v1/destinations?limit=1&cursor=c2");
   });
 });

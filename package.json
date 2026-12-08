@@ -1,6 +1,6 @@
 {
   "name": "@sparklecomputer/sdk",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Sparkle's TypeScript SDK: conversation events for developers, with streams and signed webhooks.",
   "homepage": "https://docs.sparkle.ai",
   "bugs": "https://github.com/sparklecomputer/sparkle-node/issues",

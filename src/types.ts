@@ -24,6 +24,10 @@ export type ListCustomMomentVersionsParams = QueryOf<"/moments/{id}/versions", "
 export type CustomMomentFire = ItemOf<"/moments/{id}/fires">;
 export type ListCustomMomentFiresParams = QueryOf<"/moments/{id}/fires", "get">;
 export type CustomMomentTemplate = ResponseOf<"/moments/templates", "get">[number];
+export type MomentPackList = ResponseOf<"/moments/packs", "get">;
+/** Ready-made custom moments for one kind of call, enabled together. */
+export type MomentPack = MomentPackList["packs"][number];
+export type EnabledMomentPack = ResponseOf<"/moments/packs/{name}/enable", "post">;
 export type WebhookSubscription = ResponseOf<"/webhooks/{id}", "get">;
 export type CreateWebhookParams = BodyOf<"/webhooks", "post">;
 export type UpdateWebhookParams = BodyOf<"/webhooks/{id}", "put">;
@@ -36,6 +40,13 @@ export type ReplayedSkippedDeliveries = ResponseOf<
   "post"
 >;
 export type WebhookTestResult = ResponseOf<"/webhooks/{id}/test", "post">;
+/** Where the organization's moments go: an http destination, or a webhook as `kind` says. */
+export type Destination = ResponseOf<"/destinations/{id}", "get">;
+export type CreateDestinationParams = BodyOf<"/destinations", "post">;
+export type UpdateDestinationParams = BodyOf<"/destinations/{id}", "put">;
+/** A delivery to an http destination; `body` is the JSON it was sent. */
+export type DestinationDelivery = ItemOf<"/destinations/{id}/deliveries">;
+export type DestinationTestResult = ResponseOf<"/destinations/{id}/test", "post">;
 /** A delivery of one of a conversation's events, with the host of the URL it went to. */
 export type ConversationDelivery = ItemOf<"/conversations/{id}/deliveries">;
 export type SendBotParams = BodyOf<"/conversations/{id}/bot", "post">;
@@ -94,8 +105,18 @@ type EventBody<K extends keyof webhooks> =
   webhooks[K]["post"]["requestBody"]["content"]["application/json"];
 
 /**
+ * What `moment.detected` carries: the moment, and in `conversation` its conversation's title, metadata
+ * and `url`, which opens it in Sparkle for people signed in to your organization. `conversation` comes in webhooks and on the organization's stream (`events.stream`). It is
+ * absent on a conversation's own stream (`conversations.stream` and `relay`), which a web page may read.
+ */
+export type DetectedMoment = EventBody<"moment.detected">["data"];
+
+/**
  * An event, as a webhook body and as a stream event's data, discriminated on `type`. Each schema
  * types `type` as every event type, so the union is keyed by the spec's webhook names instead.
+ *
+ * A conversation's own stream leaves your metadata out: `moment.detected` has no `data.conversation`
+ * there, and the conversation in `conversation.ended` has an empty `metadata`.
  */
 export type SparkleEvent = {
   [K in keyof webhooks]: Omit<EventBody<K>, "type"> & { type: K };
